@@ -50,9 +50,26 @@ export component StoryTable inherits Rectangle {
     background: Palette.alternate-background;
     opacity: root.interactive ? 1 : 0.6;
 
-    // keyboard focus on the list (dialog closed...)
+    // keyboard focus on the list (dialog closed...), once enabled if a task
+    // is running
     public function focus-list() {
-        focus-scope.focus();
+        if (root.interactive) {
+            focus-scope.focus();
+        } else {
+            root.refocus = true;
+        }
+    }
+
+    // the list disabled (a task running) loses the keyboard focus: given
+    // back once enabled
+    property <bool> refocus: false;
+    changed interactive => {
+        if (!root.interactive) {
+            root.refocus = root.refocus || focus-scope.has-focus;
+        } else if (root.refocus) {
+            root.refocus = false;
+            focus-scope.focus();
+        }
     }
 
     public function scroll-to-row(row: int) {
