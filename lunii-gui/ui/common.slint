@@ -59,6 +59,7 @@ export enum Action {
 
 export enum DialogKind {
     none,
+    commands,
     confirm-remove,
     login,
     night-mode,
@@ -66,6 +67,26 @@ export enum DialogKind {
     device-info,
     add-podcast,
     unfollow-podcast,
+}
+
+/// An entry of the command palette: a menu entry, reachable with the
+/// keyboard and screen readers (the menus are not).
+export struct Command {
+    // menu where the entry is
+    section: string,
+    title: string,
+    // its shortcut, spelled for the reader ("Ctrl+Up")
+    shortcut: string,
+    enabled: bool,
+    // check box of the menu (View...)
+    checkable: bool,
+    checked: bool,
+    // run through `action`, unless `toggle`, a property toggled by the
+    // palette: 1 show-size, 2 show-duration, 3 show-nm, 4 show-db,
+    // 5 show-uuid, 6 show-details (then `action`), 7 normalize-volume (then
+    // `action`)
+    action: Action,
+    toggle: int,
 }
 
 /// A line of the device information dialog.

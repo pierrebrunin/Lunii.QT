@@ -247,6 +247,10 @@ L'interface vise le RGAA (appliqué à une application de bureau) :
 - **Dialogues** : le focus y entre à l'ouverture (`focus-panel()` ou un
   champ), sur Annuler avant une suppression ; il revient à la liste à la
   fermeture.
+- **Menus** : ceux de Slint ne sont pas lus par les lecteurs d'écran. Une
+  entrée de menu a donc aussi sa ligne dans `commands` (`ui/main.slint`),
+  la palette ouverte par `F10` ou la touche Menu (`ui/commands.slint`), avec
+  le même état et la même action.
 
 ### Albums MP3
 

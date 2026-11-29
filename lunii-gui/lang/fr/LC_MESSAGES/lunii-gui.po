@@ -1396,3 +1396,42 @@ msgstr "Filtrer le journal"
 
 msgid "Close the log"
 msgstr "Fermer le journal"
+
+msgid "All commands"
+msgstr "Toutes les commandes"
+
+msgid "Arrows to choose a command, Enter to run it, Escape to close."
+msgstr "Flèches pour choisir une commande, Entrée pour l'exécuter, Échap pour fermer."
+
+msgid "Commands"
+msgstr "Commandes"
+
+msgid "unavailable"
+msgstr "indisponible"
+
+msgid "No update available"
+msgstr "Pas de mise à jour disponible"
+
+msgid "Ctrl+Up"
+msgstr "Ctrl+Haut"
+
+msgid "Ctrl+Down"
+msgstr "Ctrl+Bas"
+
+msgid "Alt+Up"
+msgstr "Alt+Haut"
+
+msgid "Alt+Down"
+msgstr "Alt+Bas"
+
+msgid "Ctrl+Shift+I"
+msgstr "Ctrl+Maj+I"
+
+msgid "Ctrl+Shift+S"
+msgstr "Ctrl+Maj+S"
+
+msgid "Del"
+msgstr "Suppr"
+
+msgid "Esc"
+msgstr "Échap"

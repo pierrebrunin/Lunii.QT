@@ -188,8 +188,10 @@ Et aussi :
 | `F5`           | Réactualise les appareils                           |
 | `Ctrl+E`       | Éjecte la conteuse                                  |
 | `Échap`        | Annule la tâche en cours                            |
+| `F10`          | Toutes les commandes (palette)                      |
+| `Menu`         | Toutes les commandes, depuis la liste des histoires |
 
-Au clavier, `Tab` passe d'un élément à l'autre (sélecteur Histoires / Podcasts, listes, boutons) ; dans une liste, les flèches, `Page préc./suiv.` et `Début`/`Fin` déplacent la sélection. Les éléments de l'interface sont nommés pour les lecteurs d'écran (Orca, NVDA, VoiceOver).
+Au clavier, `Tab` passe d'un élément à l'autre (sélecteur Histoires / Podcasts, listes, boutons) ; dans une liste, les flèches, `Page préc./suiv.` et `Début`/`Fin` déplacent la sélection. Les éléments de l'interface sont nommés pour les lecteurs d'écran (Orca, NVDA, VoiceOver). Les menus n'étant pas lus par les lecteurs d'écran, `F10` (ou la touche `Menu`) ouvre la liste de toutes leurs commandes : flèches pour choisir, `Entrée` pour exécuter.
 
 ## Fonctionnalités
 * Détection automatique des **Mises à jour**

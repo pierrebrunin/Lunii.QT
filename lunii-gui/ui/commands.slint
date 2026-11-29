@@ -1,0 +1,161 @@
+// Command palette: every menu entry in a list, for the keyboard and the
+// screen readers (the menus of Slint are not exposed to them).
+
+import { ListView, Palette } from "std-widgets.slint";
+import { Command, Theme, FocusFrame } from "common.slint";
+import { Overlay } from "dialogs.slint";
+
+export component CommandsDialog inherits Overlay {
+    in property <[Command]> commands;
+    // entry highlighted: Enter runs it
+    in-out property <int> cursor: 0;
+    callback run(command: Command);
+
+    property <length> row-height: 30px;
+
+    title: @tr("All commands");
+    description: @tr("Arrows to choose a command, Enter to run it, Escape to close.");
+    panel-width: 520px;
+    init => {
+        scope.focus();
+        scope.go(root.cursor);
+    }
+
+    function label(command: Command) -> string {
+        command.title
+            + (command.shortcut != "" ? ", " + command.shortcut : "")
+            + ", " + command.section
+            + (!command.enabled ? ", " + @tr("unavailable") : "")
+    }
+
+    function try-run(index: int) {
+        if (index >= 0 && index < root.commands.length && root.commands[index].enabled) {
+            root.run(root.commands[index]);
+        }
+    }
+
+    scope := FocusScope {
+        height: min(420px, root.commands.length * root.row-height + 2px);
+        accessible-role: AccessibleRole.list;
+        accessible-label: @tr("Commands");
+        accessible-item-count: root.commands.length;
+        accessible-delegate-focus: root.cursor;
+        function go(index: int) {
+            root.cursor = max(0, min(root.commands.length - 1, index));
+            if (root.cursor * root.row-height < -list.content-y) {
+                list.content-y = -root.cursor * root.row-height;
+            } else if ((root.cursor + 1) * root.row-height > -list.content-y + list.visible-height) {
+                list.content-y = -((root.cursor + 1) * root.row-height - list.visible-height);
+            }
+        }
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) {
+                self.go(root.cursor - 1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                self.go(root.cursor + 1);
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                self.go(root.cursor - 10);
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                self.go(root.cursor + 10);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                self.go(0);
+                return accept;
+            }
+            if (event.text == Key.End) {
+                self.go(root.commands.length - 1);
+                return accept;
+            }
+            if (event.text == Key.Return || event.text == " ") {
+                root.try-run(root.cursor);
+                return accept;
+            }
+            reject
+        }
+
+        Rectangle {
+            border-width: 1px;
+            border-color: Palette.border;
+            list := ListView {
+                accessible-role: none;
+                for command[i] in root.commands: Rectangle {
+                    height: root.row-height;
+                    background: i == root.cursor ? Theme.selection : area.has-hover && command.enabled ? #8882 : transparent;
+                    property <color> fg: i == root.cursor ? Theme.selection-text : Palette.foreground;
+                    accessible-role: list-item;
+                    accessible-item-index: i;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: i == root.cursor;
+                    accessible-checkable: command.checkable;
+                    accessible-checked: command.checked;
+                    accessible-label: root.label(command);
+                    accessible-action-default => { root.try-run(i); }
+                    area := TouchArea {
+                        enabled: command.enabled;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.cursor = i;
+                            root.try-run(i);
+                        }
+                    }
+                    if i == root.cursor && scope.has-focus: FocusFrame {
+                        border-radius: 2px;
+                        border-color: Theme.selection-text;
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        // the scrollbar
+                        padding-right: 16px;
+                        spacing: 8px;
+                        opacity: command.enabled ? 1 : 0.5;
+                        Text {
+                            accessible-role: none;
+                            width: 16px;
+                            text: command.checked ? "✓" : "";
+                            color: fg;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            accessible-role: none;
+                            text: command.title;
+                            color: fg;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            accessible-role: none;
+                            text: command.shortcut;
+                            color: i == root.cursor ? Theme.selection-text : Theme.hidden-text;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            accessible-role: none;
+                            width: 130px;
+                            text: command.section;
+                            color: i == root.cursor ? Theme.selection-text : Theme.hidden-text;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // the description, read by screen readers when the palette opens
+    Text {
+        accessible-role: none;
+        text: root.description;
+        font-size: 12px;
+        color: Theme.hidden-text;
+        wrap: word-wrap;
+    }
+}

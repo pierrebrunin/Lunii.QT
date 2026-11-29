@@ -190,8 +190,10 @@ And also:
 | `F5`           | Refresh devices                  |
 | `Ctrl+E`       | Eject the storyteller            |
 | `Escape`       | Cancel the current task          |
+| `F10`          | All the commands (palette)       |
+| `Menu`         | All the commands, from the list  |
 
-With the keyboard, `Tab` moves from one element to the next (Stories / Podcasts switch, lists, buttons); in a list, the arrows, `Page Up/Down` and `Home`/`End` move the selection. The elements of the interface are named for screen readers (Orca, NVDA, VoiceOver).
+With the keyboard, `Tab` moves from one element to the next (Stories / Podcasts switch, lists, buttons); in a list, the arrows, `Page Up/Down` and `Home`/`End` move the selection. The elements of the interface are named for screen readers (Orca, NVDA, VoiceOver). As the menus are not read by screen readers, `F10` (or the `Menu` key) opens the list of all their commands: arrows to choose, `Enter` to run.
 
 ## Features
 * Automatic **Update** detection

@@ -1,11 +1,12 @@
 // Main window.
 
 import { LineEdit, ProgressIndicator, Spinner, TextEdit, Palette, VerticalBox } from "std-widgets.slint";
-import { Action, StoryRow, LogLine, DialogKind, Theme, IconButton, EjectButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
+import { Action, Command, StoryRow, LogLine, DialogKind, Theme, IconButton, EjectButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
 import { StoryTable } from "story_table.slint";
 import { ConfirmRemoveDialog, LoginDialog, NightModeDialog, AboutDialog, DeviceInfoDialog, AddPodcastDialog, UnfollowDialog } from "dialogs.slint";
 import { PodcastsView } from "podcasts.slint";
 import { AlbumEditor } from "album_editor.slint";
+import { CommandsDialog } from "commands.slint";
 import { LogPanel } from "log_panel.slint";
 
 export { Action, Theme, StoryRow, LogLine, DialogKind, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult }
@@ -277,6 +278,74 @@ export component MainWindow inherits Window {
     // the selection is only acted on in the stories view
     property <bool> selection-actions: root.story-actions && root.has-selection && root.view == 0;
 
+    // states of the menus, the palette (a dialog) open
+    property <bool> palette-ready: root.device-ready && !root.busy && !root.scanning;
+    property <bool> palette-selection: root.palette-ready && root.has-selection && root.view == 0;
+    // the menu entries, for the command palette (F10, Menu key): the stories
+    // first, the most used; same states and actions as the menus below
+    property <[Command]> commands: [
+        { section: @tr("Stories"), title: @tr("Move Top"), shortcut: @tr("Ctrl+Up"), enabled: root.palette-selection, action: Action.move-top },
+        { section: @tr("Stories"), title: @tr("Move Up"), shortcut: @tr("Alt+Up"), enabled: root.palette-selection, action: Action.move-up },
+        { section: @tr("Stories"), title: @tr("Move Down"), shortcut: @tr("Alt+Down"), enabled: root.palette-selection, action: Action.move-down },
+        { section: @tr("Stories"), title: @tr("Move Bottom"), shortcut: @tr("Ctrl+Down"), enabled: root.palette-selection, action: Action.move-bottom },
+        { section: @tr("Stories"), title: @tr("Hide / Show"), shortcut: "Ctrl+H", enabled: root.palette-selection, action: Action.hide },
+        { section: @tr("Stories"), title: @tr("Force Night Mode"), shortcut: "Ctrl+N", enabled: root.nm-available && root.palette-selection, action: Action.night-mode },
+        { section: @tr("Stories"), title: @tr("Import"), shortcut: "Ctrl+I", enabled: root.palette-ready && root.can-import, action: Action.import },
+        { section: @tr("Stories"), title: @tr("Import MP3 album"), shortcut: @tr("Ctrl+Shift+I"), enabled: root.palette-ready && root.can-import, action: Action.import-album },
+        { section: @tr("Stories"), title: @tr("Add MP3 to album"), enabled: root.palette-ready && root.can-add-mp3, action: Action.add-to-album },
+        { section: @tr("Stories"), title: @tr("Edit the album"), enabled: root.palette-ready && root.can-add-to-album, action: Action.edit-album },
+        { section: @tr("Stories"), title: @tr("Import a podcast"), shortcut: "Ctrl+P", enabled: true, action: Action.import-podcast },
+        { section: @tr("Stories"), title: @tr("Normalize volume (albums, podcasts)"), enabled: true, checkable: true, checked: root.normalize-volume, action: Action.normalize-volume, toggle: 7 },
+        { section: @tr("Stories"), title: @tr("Export"), shortcut: "Ctrl+S", enabled: root.palette-selection && root.can-export, action: Action.export },
+        { section: @tr("Stories"), title: @tr("Export All"), shortcut: @tr("Ctrl+Shift+S"), enabled: root.palette-ready && root.can-export-all, action: Action.export-all },
+        { section: @tr("Stories"), title: @tr("Remove"), shortcut: @tr("Del"), enabled: root.palette-selection, action: Action.remove },
+        { section: @tr("Device"), title: @tr("Refresh connected devices"), shortcut: "F5", enabled: !root.busy && !root.scanning, action: Action.refresh-devices },
+        { section: @tr("Device"), title: @tr("Device information"), enabled: root.device-ready, action: Action.device-info },
+        { section: @tr("Device"), title: root.nm-active ? @tr("Night mode settings (enabled)") : @tr("Night mode settings"), enabled: root.nm-available && root.device-ready && !root.busy, action: Action.night-mode-settings },
+        { section: @tr("Device"), title: @tr("Eject"), shortcut: "Ctrl+E", enabled: root.palette-ready, action: Action.eject },
+        { section: @tr("Device"), title: @tr("Get FW Update"), enabled: root.palette-ready, action: Action.get-firmware },
+        { section: @tr("Lost stories"), title: @tr("Find"), enabled: root.palette-ready, action: Action.find-lost },
+        { section: @tr("Lost stories"), title: @tr("Recover"), enabled: root.palette-ready, action: Action.recover-lost },
+        { section: @tr("Lost stories"), title: @tr("Remove"), enabled: root.palette-ready, action: Action.remove-lost },
+        { section: @tr("View"), title: @tr("Show size"), enabled: true, checkable: true, checked: root.show-size, toggle: 1 },
+        { section: @tr("View"), title: @tr("Show duration"), enabled: true, checkable: true, checked: root.show-duration, toggle: 2 },
+        { section: @tr("View"), title: @tr("Show night mode (NM)"), enabled: root.nm-available, checkable: true, checked: root.show-nm, toggle: 3 },
+        { section: @tr("View"), title: @tr("Show database (O / T)"), enabled: true, checkable: true, checked: root.show-db, toggle: 4 },
+        { section: @tr("View"), title: @tr("Show UUID"), enabled: true, checkable: true, checked: root.show-uuid, toggle: 5 },
+        { section: @tr("View"), title: @tr("Show story details"), enabled: true, checkable: true, checked: root.show-details, action: Action.show-details, toggle: 6 },
+        { section: @tr("View"), title: @tr("Show Log"), shortcut: "Ctrl+L", enabled: true, checkable: true, checked: root.log-visible, action: Action.show-log },
+        { section: @tr("File"), title: @tr("Import STUdio DB"), enabled: !root.busy && !root.scanning, action: Action.import-db },
+        { section: @tr("File"), title: @tr("Refresh official DB"), enabled: !root.busy && !root.scanning, action: Action.refresh-db },
+        { section: @tr("File"), title: @tr("Cancel the current task"), shortcut: @tr("Esc"), enabled: root.abort-visible, action: Action.abort },
+        { section: @tr("File"), title: @tr("Exit"), shortcut: "Ctrl+Q", enabled: true, action: Action.exit },
+        { section: @tr("Help"), title: root.update-available ? @tr("Update to {}", root.latest-version) : @tr("No update available"), enabled: root.update-available, action: Action.update },
+        { section: @tr("Help"), title: @tr("About"), shortcut: "F1", enabled: true, action: Action.about },
+    ];
+
+    // an entry of the palette chosen: the palette closed, the entry run as
+    // its menu would
+    function run-command(command: Command) {
+        root.dialog = DialogKind.none;
+        if (command.toggle == 1) {
+            root.show-size = !root.show-size;
+        } else if (command.toggle == 2) {
+            root.show-duration = !root.show-duration;
+        } else if (command.toggle == 3) {
+            root.show-nm = !root.show-nm;
+        } else if (command.toggle == 4) {
+            root.show-db = !root.show-db;
+        } else if (command.toggle == 5) {
+            root.show-uuid = !root.show-uuid;
+        } else if (command.toggle == 6) {
+            root.show-details = !root.show-details;
+        } else if (command.toggle == 7) {
+            root.normalize-volume = !root.normalize-volume;
+        }
+        if (command.toggle == 0 || command.toggle >= 6) {
+            root.action(command.action);
+        }
+    }
+
     MenuBar {
         Menu {
             title: @tr("File");
@@ -354,6 +423,7 @@ export component MainWindow inherits Window {
         Menu {
             title: root.update-available ? @tr("[ Help ]") : @tr("Help");
             if root.update-available: MenuItem { enabled: !root.modal; title: @tr("Update to {}", root.latest-version); activated => { root.action(Action.update); } }
+            MenuItem { enabled: !root.modal; title: @tr("All commands"); shortcut: @keys(F10); activated => { root.dialog = DialogKind.commands; } }
             MenuItem { enabled: !root.modal; title: @tr("About"); shortcut: @keys(F1); activated => { root.action(Action.about); } }
         }
         if root.update-available: Menu {
@@ -437,6 +507,13 @@ export component MainWindow inherits Window {
                                 x: self.absolute-position.x - story-menu.absolute-position.x + position.x,
                                 y: self.absolute-position.y - story-menu.absolute-position.y + position.y,
                             });
+                        }
+                    }
+                    // Menu key: the palette (the context menu is not read by
+                    // screen readers), on the stories entries
+                    menu-key => {
+                        if (!root.modal) {
+                            root.dialog = DialogKind.commands;
                         }
                     }
                     key-nav(delta, shift) => { root.key-nav(delta, shift); }
@@ -789,6 +866,13 @@ export component MainWindow inherits Window {
     }
 
     // -------------------------------------------------------------------- dialogs
+    if root.dialog == DialogKind.commands: CommandsDialog {
+        width: root.width;
+        height: root.height;
+        commands: root.commands;
+        close => { root.dialog = DialogKind.none; }
+        run(command) => { root.run-command(command); }
+    }
     if root.dialog == DialogKind.confirm-remove: ConfirmRemoveDialog {
         width: root.width;
         height: root.height;
