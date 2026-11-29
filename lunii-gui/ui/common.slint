@@ -23,6 +23,7 @@ export struct LogLine {
 /// Menu entries and shortcuts, handled by `App::action`.
 export enum Action {
     about,
+    abort,
     add-to-album,
     device-info,
     edit-album,
@@ -118,56 +119,96 @@ export struct EpisodeRow {
     remove: bool,
 }
 
+// Colors of the texts and marks: 4.5:1 at least on the backgrounds of the
+// light and dark themes (text), 3:1 for the focus frame.
 export global Theme {
-    out property <color> hidden-text: #808080;
-    out property <color> warning: #d32f2f;
-    out property <color> selection: #3584e4;
-    out property <color> status-text: #808080;
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    // secondary texts: hidden stories, hints, status bar
+    out property <color> hidden-text: self.dark ? #a6a6a6 : #666666;
+    out property <color> status-text: self.hidden-text;
+    out property <color> warning: self.dark ? #ff99a4 : #c42b1c;
+    // warnings of the log
+    out property <color> caution: self.dark ? #fce100 : #9d5d00;
+    // selected rows, links, keyboard focus
+    out property <color> selection: self.dark ? #60cdff : #005fb8;
+    // text on `selection`
+    out property <color> selection-text: self.dark ? #000000 : #ffffff;
     in property <string> mono-font: "monospace";
 }
 
-/// Flat button showing an icon (refresh, DB...).
-export component IconButton inherits Rectangle {
-    in property <image> icon;
-    in property <length> icon-size: 22px;
-    in property <length> icon-width: self.icon-size;
+/// Frame of the element having the keyboard focus.
+export component FocusFrame inherits Rectangle {
+    border-width: 2px;
+    border-color: Theme.selection;
+    border-radius: 4px;
+}
+
+/// Flat button (icon, mark...): clicked, or Space / Enter once reached with
+/// Tab; `label` is its name for screen readers.
+export component FlatButton inherits Rectangle {
     in property <bool> enabled: true;
+    in property <string> label;
     callback clicked();
 
-    width: self.icon-width + 8px;
-    height: self.icon-size + 8px;
     border-radius: 4px;
     background: area.has-hover && root.enabled ? #8882 : transparent;
     opacity: root.enabled ? 1 : 0.4;
-
-    Image {
-        source: root.icon;
-        width: root.icon-width;
-        height: root.icon-size;
-        image-fit: contain;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
     }
+
+    @children
 
     area := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    // no size: the clicks go to the area
+    focus := FocusScope {
+        x: 0;
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    if focus.has-focus: FocusFrame { border-radius: root.border-radius; }
+}
+
+/// Flat button showing an icon (abort, close...).
+export component IconButton inherits FlatButton {
+    in property <image> icon;
+    in property <length> icon-size: 22px;
+    in property <length> icon-width: self.icon-size;
+
+    width: self.icon-width + 8px;
+    height: self.icon-size + 8px;
+
+    Image {
+        source: root.icon;
+        width: root.icon-width;
+        height: root.icon-size;
+        image-fit: contain;
+        accessible-role: none;
+    }
 }
 
 /// Flat button ejecting the storyteller (drawn: follows the light / dark
 /// theme).
-export component EjectButton inherits Rectangle {
-    in property <bool> enabled: true;
-    callback clicked();
-
+export component EjectButton inherits FlatButton {
     width: 30px;
     height: 30px;
-    border-radius: 4px;
-    background: area.has-hover && root.enabled ? #8882 : transparent;
-    opacity: root.enabled ? 1 : 0.4;
-    accessible-role: button;
-    accessible-label: @tr("Eject");
-    accessible-action-default => { root.clicked(); }
+    label: @tr("Eject");
 
     Path {
         width: 20px;
@@ -176,63 +217,166 @@ export component EjectButton inherits Rectangle {
         viewbox-height: 24;
         fill: Palette.foreground;
         commands: "M 12 4 L 21 14 L 3 14 Z M 3 17 L 21 17 L 21 20 L 3 20 Z";
-    }
-
-    area := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        accessible-role: none;
     }
 }
 
-/// Clickable text link.
+/// Clickable text link (Enter once reached with Tab). Right click or Menu
+/// key: `menu`, at a position in the window.
 export component Link inherits Text {
     callback clicked();
-    color: #3584e4;
+    callback menu(position: Point);
+    color: Theme.selection;
+    accessible-role: button;
+    accessible-label: self.text;
+    accessible-action-default => { root.clicked(); }
+
     TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.menu({
+                    x: self.absolute-position.x + self.mouse-x,
+                    y: self.absolute-position.y + self.mouse-y,
+                });
+            }
+        }
+    }
+    focus := FocusScope {
+        x: 0;
+        width: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            if (event.text == Key.Menu) {
+                root.menu({ x: root.absolute-position.x, y: root.absolute-position.y + root.height });
+                return accept;
+            }
+            reject
+        }
+    }
+    if focus.has-focus: FocusFrame {
+        x: -3px;
+        y: -2px;
+        width: root.width + 6px;
+        height: root.height + 4px;
+        border-radius: 3px;
     }
 }
 
-/// Two buttons switching between two views (Stories / Podcasts).
+/// Look of a check box, without focus of its own: its row handles the
+/// keyboard and the clicks.
+export component CheckMark inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    // on a selected row: the colors of the selection reversed
+    in property <bool> inverted;
+
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border-width: root.checked ? 0px : 1px;
+    border-color: root.inverted ? Theme.selection-text : Theme.hidden-text;
+    background: !root.checked ? transparent : root.inverted ? Theme.selection-text : Theme.selection;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: none;
+
+    if root.checked: Path {
+        width: 12px;
+        height: 12px;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        stroke: root.inverted ? Theme.selection : Theme.selection-text;
+        stroke-width: 2px;
+        commands: "M 2 6.5 L 5 9.5 L 10 3";
+    }
+}
+
+/// Two buttons switching between two views (Stories / Podcasts): tabs, the
+/// arrows switch them once reached with Tab.
 export component ViewSwitch inherits Rectangle {
     in property <string> first;
     in property <string> second;
+    in property <bool> enabled: true;
     in-out property <int> current;
     callback changed-view();
+
+    function choose(index: int) {
+        if (root.enabled && root.current != index) {
+            root.current = index;
+            root.changed-view();
+        }
+    }
 
     height: 30px;
     border-radius: 6px;
     border-width: 1px;
     border-color: Palette.border;
     background: Palette.alternate-background;
-    clip: true;
+    opacity: root.enabled ? 1 : 0.6;
+    accessible-role: tab-list;
+    accessible-item-count: 2;
+    accessible-delegate-focus: root.current;
 
     HorizontalLayout {
         for label[i] in [root.first, root.second]: Rectangle {
-            background: i == root.current ? Theme.selection : area.has-hover ? #8882 : transparent;
+            background: i == root.current ? Theme.selection : area.has-hover && root.enabled ? #8882 : transparent;
+            // the rounded corners of the switch (no clip: the focus frame
+            // is drawn outside)
+            border-top-left-radius: i == 0 ? root.border-radius : 0px;
+            border-bottom-left-radius: i == 0 ? root.border-radius : 0px;
+            border-top-right-radius: i == 1 ? root.border-radius : 0px;
+            border-bottom-right-radius: i == 1 ? root.border-radius : 0px;
+            accessible-role: tab;
+            accessible-label: label;
+            accessible-item-index: i;
+            accessible-item-selectable: true;
+            accessible-item-selected: i == root.current;
+            accessible-action-default => { root.choose(i); }
             Text {
                 text: label;
                 horizontal-alignment: center;
                 vertical-alignment: center;
-                color: i == root.current ? #fff : Palette.foreground;
+                color: i == root.current ? Theme.selection-text : Palette.foreground;
+                accessible-role: none;
             }
             min-width: self.preferred-width;
             HorizontalLayout {
                 padding-left: 12px;
                 padding-right: 12px;
-                Text { text: label; opacity: 0; }
+                Text { text: label; opacity: 0; accessible-role: none; }
             }
             area := TouchArea {
+                enabled: root.enabled;
                 mouse-cursor: pointer;
-                clicked => {
-                    if (root.current != i) {
-                        root.current = i;
-                        root.changed-view();
-                    }
-                }
+                clicked => { root.choose(i); }
             }
         }
+    }
+    focus := FocusScope {
+        x: 0;
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.Home) {
+                root.choose(0);
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.End) {
+                root.choose(1);
+                return accept;
+            }
+            reject
+        }
+    }
+    if focus.has-focus: FocusFrame {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.border-radius + 3px;
     }
 }

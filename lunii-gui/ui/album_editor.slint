@@ -2,7 +2,7 @@
 // added, then applied in one go.
 
 import { Button, ListView, Palette } from "std-widgets.slint";
-import { Theme, AlbumTrackRow } from "common.slint";
+import { Theme, AlbumTrackRow, FocusFrame } from "common.slint";
 
 export component AlbumEditor inherits VerticalLayout {
     in property <[AlbumTrackRow]> rows;
@@ -30,16 +30,66 @@ export component AlbumEditor inherits VerticalLayout {
 
     spacing: 4px;
 
-    Rectangle {
+    // keyboard: the arrows choose the track (moved with the buttons below)
+    scope := FocusScope {
         vertical-stretch: 1;
         // a few tracks at least
         min-height: 92px;
+        enabled: root.interactive;
+        accessible-role: AccessibleRole.list;
+        accessible-label: @tr("Tracks of the album");
+        accessible-item-count: root.rows.length;
+        accessible-delegate-focus: max(0, root.current);
+        function go(index: int) {
+            if (!root.editable || root.rows.length == 0) {
+                return;
+            }
+            root.current = max(0, min(root.rows.length - 1, index));
+            if (root.current * root.row-height < -list.viewport-y) {
+                list.viewport-y = -root.current * root.row-height;
+            } else if ((root.current + 1) * root.row-height > -list.viewport-y + list.visible-height) {
+                list.viewport-y = -((root.current + 1) * root.row-height - list.visible-height);
+            }
+        }
+        key-pressed(event) => {
+            if (event.modifiers.alt || event.modifiers.control) {
+                return reject;
+            }
+            if (event.text == Key.UpArrow) {
+                self.go(root.current < 0 ? 0 : root.current - 1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                self.go(root.current + 1);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                self.go(0);
+                return accept;
+            }
+            if (event.text == Key.End) {
+                self.go(root.rows.length - 1);
+                return accept;
+            }
+            reject
+        }
+    Rectangle {
         border-width: 1px;
         border-color: Palette.border;
         list := ListView {
+            accessible-role: none;
             for row[i] in root.rows: Rectangle {
                 height: row.header ? 26px : root.row-height;
                 background: i == root.current ? Theme.selection : area.has-hover && root.editable && !row.header ? #8882 : transparent;
+                accessible-role: list-item;
+                accessible-item-index: i;
+                accessible-item-selectable: root.editable && !row.header;
+                accessible-item-selected: i == root.current;
+                accessible-label: (row.header ? "" : row.number + ". ") + row.title + (row.new ? ", " + @tr("to add") : "");
+                if i == root.current && scope.has-focus: FocusFrame {
+                    border-radius: 2px;
+                    border-color: Theme.selection-text;
+                }
                 // editable albums have no sub-folder headers: rows of the same height
                 area := TouchArea {
                     enabled: root.editable && !row.header && root.interactive;
@@ -49,6 +99,7 @@ export component AlbumEditor inherits VerticalLayout {
                             return;
                         }
                         if (event.kind == PointerEventKind.down) {
+                            scope.focus();
                             root.current = i;
                             root.drag-gap = -1;
                         } else if (event.kind == PointerEventKind.up && root.drag-gap >= 0) {
@@ -84,7 +135,8 @@ export component AlbumEditor inherits VerticalLayout {
                         width: 36px;
                         horizontal-alignment: right;
                         vertical-alignment: center;
-                        color: i == root.current ? #fff : Theme.hidden-text;
+                        color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                        accessible-role: none;
                     }
                     Text {
                         text: row.title;
@@ -92,13 +144,15 @@ export component AlbumEditor inherits VerticalLayout {
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         font-weight: row.header ? 700 : 400;
-                        color: i == root.current ? #fff : Palette.foreground;
+                        color: i == root.current ? Theme.selection-text : Palette.foreground;
+                        accessible-role: none;
                     }
                     if row.new: Text {
                         text: @tr("to add");
-                        font-size: 11px;
+                        font-size: 12px;
                         vertical-alignment: center;
-                        color: i == root.current ? #fff : Theme.hidden-text;
+                        color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                        accessible-role: none;
                     }
                 }
             }
@@ -112,11 +166,12 @@ export component AlbumEditor inherits VerticalLayout {
             background: Theme.selection;
         }
     }
+    }
     // in the narrow details panel: the track buttons, then those of the changes
     if root.editable && root.podcast: Text {
         text: @tr("Podcast: drag the episodes to change their order. They are added and removed in the Podcasts view.");
         wrap: word-wrap;
-        font-size: 11px;
+        font-size: 12px;
         color: Theme.hidden-text;
     }
     if root.editable && !root.podcast: HorizontalLayout {
@@ -128,12 +183,14 @@ export component AlbumEditor inherits VerticalLayout {
         }
         Button {
             text: "▲";
+            accessible-label: @tr("Move Up");
             width: 36px;
             enabled: root.interactive && root.current > 0;
             clicked => { root.move(-1); }
         }
         Button {
             text: "▼";
+            accessible-label: @tr("Move Down");
             width: 36px;
             enabled: root.interactive && root.current >= 0 && root.current < root.rows.length - 1;
             clicked => { root.move(1); }
@@ -149,6 +206,7 @@ export component AlbumEditor inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
         Button {
             text: @tr("Cancel");
+            enabled: root.interactive;
             clicked => { root.revert(); }
         }
         Button {
@@ -161,7 +219,7 @@ export component AlbumEditor inherits VerticalLayout {
     if !root.editable: Text {
         text: @tr("Album made of sub-folders: its tracks can't be changed");
         wrap: word-wrap;
-        font-size: 11px;
+        font-size: 12px;
         color: Theme.hidden-text;
     }
 }

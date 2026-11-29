@@ -1291,3 +1291,108 @@ msgstr "{} est encore utilisé : fermer les programmes qui s'en servent, puis r�
 
 msgid "{} is used by {}: close it, then try again"
 msgstr "{} est utilisé par {} : le fermer, puis réessayer"
+
+msgid "{} MB"
+msgstr "{} Mo"
+
+msgid "."
+msgstr ","
+
+msgid "{} (low)"
+msgstr "{} (faible)"
+
+msgid "Cancel the current task"
+msgstr "Annuler la tâche en cours"
+
+msgid "Night mode settings (enabled)"
+msgstr "Paramètres du mode nuit (activé)"
+
+msgid "Filter the stories by name or UUID"
+msgstr "Filtrer les histoires par nom ou UUID"
+
+msgid "Description of the story"
+msgstr "Description de l'histoire"
+
+msgid "Show Log (new errors)"
+msgstr "Afficher le journal (nouvelles erreurs)"
+
+msgid "Show Log (new warnings)"
+msgstr "Afficher le journal (nouveaux avertissements)"
+
+msgid "hidden"
+msgstr "masquée"
+
+msgid "night mode"
+msgstr "mode nuit"
+
+msgid "official database"
+msgstr "base officielle"
+
+msgid "third-party database"
+msgstr "base tierce"
+
+msgid "sorted ascending"
+msgstr "tri croissant"
+
+msgid "sorted descending"
+msgstr "tri décroissant"
+
+msgid "Reload the episodes"
+msgstr "Recharger les épisodes"
+
+msgid "Check all the episodes shown"
+msgstr "Cocher tous les épisodes affichés"
+
+msgid "Uncheck all the episodes shown"
+msgstr "Décocher tous les épisodes affichés"
+
+msgid "Episodes"
+msgstr "Épisodes"
+
+msgid "on the device"
+msgstr "sur l'appareil"
+
+msgid "Email:"
+msgstr "E-mail :"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Log in"
+msgstr "Se connecter"
+
+msgid "This application manages the contents of your Lunii and Flam storytellers: order of the stories, backup (for personal use only), restore, MP3 albums, podcasts, and download of the firmware (to repair a storyteller)."
+msgstr "Cette application gère le contenu de vos conteuses Lunii et Flam : ordre des histoires, sauvegarde (pour un usage personnel uniquement), restauration, albums MP3, podcasts, et téléchargement du firmware (pour réparer une conteuse)."
+
+msgid "Podcasts found"
+msgstr "Podcasts trouvés"
+
+msgid "Tracks of the album"
+msgstr "Pistes de l'album"
+
+msgid "Log level"
+msgstr "Niveau du journal"
+
+msgid "Everything"
+msgstr "Tout"
+
+msgid "Debug"
+msgstr "Débogage"
+
+msgid "Information"
+msgstr "Information"
+
+msgid "Warnings"
+msgstr "Avertissements"
+
+msgid "Errors"
+msgstr "Erreurs"
+
+msgid "Filter the log"
+msgstr "Filtrer le journal"
+
+msgid "Close the log"
+msgstr "Fermer le journal"

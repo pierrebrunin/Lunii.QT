@@ -32,8 +32,9 @@ export component MainWindow inherits Window {
     in property <string> device-placeholder;
     callback device-selected(index: int);
 
-    // night mode button
+    // night mode: handled by the device, enabled
     in property <bool> nm-available;
+    in property <bool> nm-active;
 
     // filter
     in-out property <string> filter;
@@ -261,6 +262,12 @@ export component MainWindow inherits Window {
     property <bool> modal: root.dialog != DialogKind.none;
     property <bool> idle: !root.busy && !root.scanning && !root.modal;
     property <bool> story-actions: root.device-ready && root.idle;
+    // a dialog closed: the keyboard focus back on the list
+    changed dialog => {
+        if (root.dialog == DialogKind.none && root.view == 0) {
+            table.focus-list();
+        }
+    }
     // after the change, whatever toggled it (menu, settings)
     changed show-size => { root.action(Action.show-size); }
     changed show-duration => { root.action(Action.columns); }
@@ -276,6 +283,7 @@ export component MainWindow inherits Window {
             MenuItem { title: @tr("Import STUdio DB"); enabled: root.idle; activated => { root.action(Action.import-db); } }
             MenuItem { title: @tr("Refresh official DB"); enabled: root.idle; activated => { root.action(Action.refresh-db); } }
             MenuSeparator { }
+            MenuItem { title: @tr("Cancel the current task"); shortcut: @keys(Escape); enabled: root.abort-visible && !root.modal; activated => { root.action(Action.abort); } }
             MenuItem { enabled: !root.modal; title: @tr("Exit"); shortcut: @keys(Control + Q); activated => { root.action(Action.exit); } }
         }
         Menu {
@@ -299,7 +307,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem { title: @tr("Refresh connected devices"); shortcut: @keys(F5); enabled: root.idle && !root.scanning; activated => { root.action(Action.refresh-devices); } }
             MenuItem { title: @tr("Device information"); enabled: root.device-ready && !root.modal; activated => { root.action(Action.device-info); } }
-            if root.nm-available: MenuItem { title: @tr("Night mode settings"); enabled: root.device-ready && !root.busy && !root.modal; activated => { root.action(Action.night-mode-settings); } }
+            if root.nm-available: MenuItem { title: root.nm-active ? @tr("Night mode settings (enabled)") : @tr("Night mode settings"); enabled: root.device-ready && !root.busy && !root.modal; activated => { root.action(Action.night-mode-settings); } }
             MenuItem { title: @tr("Eject"); shortcut: @keys(Control + E); enabled: root.story-actions; activated => { root.action(Action.eject); } }
             MenuItem { title: @tr("Get FW Update"); enabled: root.story-actions; activated => { root.action(Action.get-firmware); } }
             MenuSeparator { }
@@ -378,6 +386,7 @@ export component MainWindow inherits Window {
             VerticalLayout {
                 alignment: center;
                 ViewSwitch {
+                    enabled: !root.modal;
                     first: @tr("Stories");
                     second: @tr("Podcasts");
                     current <=> root.view;
@@ -388,6 +397,8 @@ export component MainWindow inherits Window {
             if root.view == 0: LineEdit {
                 text <=> root.filter;
                 placeholder-text: @tr("(Story Name or UUID filter text)");
+                accessible-label: @tr("Filter the stories by name or UUID");
+                enabled: !root.modal;
                 edited => { root.filter-edited(); }
                 horizontal-stretch: 1;
             }
@@ -415,7 +426,7 @@ export component MainWindow inherits Window {
                     show-duration: root.show-duration;
                     show-db: root.show-db;
                     show-uuid: root.show-uuid;
-                    interactive: !root.busy;
+                    interactive: !root.busy && !root.modal;
                     drop-hover: root.drop-hover;
                     placeholder: root.list-placeholder;
                     row-pointer(row, ctrl, shift, right) => { root.row-pointer(row, ctrl, shift, right); }
@@ -468,6 +479,8 @@ export component MainWindow inherits Window {
                     }
                     if root.details-visible && !root.album-visible: TextEdit {
                         text: root.description;
+                        accessible-label: @tr("Description of the story");
+                        enabled: !root.modal;
                         read-only: true;
                         wrap: word-wrap;
                         vertical-stretch: 1;
@@ -485,7 +498,7 @@ export component MainWindow inherits Window {
                         modified: root.album-modified;
                         editable: root.album-editable;
                         podcast: root.album-podcast;
-                        interactive: !root.busy;
+                        interactive: !root.busy && !root.modal;
                         move(delta) => { root.album-move(delta); }
                         dropped(from, gap) => { root.album-drop(from, gap); }
                         remove => { root.album-remove(); }
@@ -530,6 +543,7 @@ export component MainWindow inherits Window {
                 filter-edited => { root.podcast-filter-edited(); }
                 can-import: root.story-actions && root.can-import;
                 interactive: !root.busy;
+                enabled: !root.modal;
                 device: root.device-ready;
                 add => { root.podcast-add(); }
                 select(index) => { root.podcast-select(index); }
@@ -587,6 +601,8 @@ export component MainWindow inherits Window {
             if root.abort-visible: IconButton {
                 icon: @image-url("../../res/remove.png");
                 icon-size: 24px;
+                label: @tr("Cancel the current task");
+                enabled: !root.modal;
                 clicked => { root.abort(); }
             }
         }
@@ -616,6 +632,7 @@ export component MainWindow inherits Window {
                 level-index <=> root.log-level-index;
                 filter <=> root.log-filter;
                 file-path: root.log-file-path;
+                enabled: !root.modal;
                 filter-changed => { root.log-filter-changed(); }
                 clear-clicked => { root.log-clear(); }
                 copy-clicked => { root.log-copy(); }
@@ -632,14 +649,19 @@ export component MainWindow inherits Window {
         HorizontalLayout {
             height: 20px;
             spacing: 8px;
+            // announced by screen readers
             Text {
                 text: root.status;
                 overflow: elide;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 font-size: 12px;
+                accessible-live-region: polite;
             }
             if root.snu != "": Rectangle {
+                accessible-role: button;
+                accessible-label: @tr("Device information");
+                accessible-action-default => { root.device-info-clicked(); }
                 HorizontalLayout {
                     spacing: 8px;
                     StatusSeparator { }
@@ -661,22 +683,45 @@ export component MainWindow inherits Window {
                 }
             }
             StatusSeparator { }
-            // log panel toggle, with a dot for warnings / errors not seen yet
+            // log panel toggle, with a mark for warnings (dot) / errors ("!")
+            // not seen yet
             Rectangle {
                 width: 20px;
+                accessible-role: button;
+                accessible-label: root.log-alert >= 3 ? @tr("Show Log (new errors)")
+                    : root.log-alert >= 2 ? @tr("Show Log (new warnings)") : @tr("Show Log");
+                accessible-action-default => { root.action(Action.show-log); }
                 Image {
                     source: @image-url("../../res/debug_log.png");
                     width: 16px;
                     height: 16px;
                     opacity: root.log-visible || log-toggle.has-hover ? 1 : 0.6;
+                    accessible-role: none;
                 }
-                if root.log-alert >= 2: Rectangle {
+                if root.log-alert == 2: Rectangle {
                     x: parent.width - 7px;
                     y: 1px;
                     width: 7px;
                     height: 7px;
                     border-radius: 3.5px;
-                    background: root.log-alert >= 3 ? Theme.warning : #c77700;
+                    background: Theme.caution;
+                }
+                if root.log-alert >= 3: Rectangle {
+                    x: parent.width - 10px;
+                    y: -1px;
+                    width: 11px;
+                    height: 11px;
+                    border-radius: 5.5px;
+                    background: Theme.warning;
+                    Text {
+                        text: "!";
+                        font-size: 9px;
+                        font-weight: 900;
+                        color: Theme.dark ? #000 : #fff;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
                 }
                 log-toggle := TouchArea {
                     mouse-cursor: pointer;

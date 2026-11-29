@@ -23,6 +23,8 @@ pub(super) struct List {
     pub(super) anchor: Option<usize>,
     pub(super) current: Option<usize>,
     pub(super) details_uuid: Option<Uuid>,
+    /// stories listed by the removal dialog, removed once confirmed
+    pub(super) to_remove: Vec<String>,
 }
 
 impl List {
@@ -150,11 +152,7 @@ impl App {
                         }
                         .into(),
                         uuid: s.str_uuid.clone().into(),
-                        size: s
-                            .size
-                            .map(lunii_core::format::size)
-                            .unwrap_or_default()
-                            .into(),
+                        size: s.size.map(crate::i18n::size).unwrap_or_default().into(),
                         duration: s
                             .duration
                             .or_else(|| st.durations.measured.get(&s.uuid).copied().flatten())

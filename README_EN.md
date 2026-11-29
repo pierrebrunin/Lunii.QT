@@ -189,6 +189,9 @@ And also:
 | `F1`           | About the app                    |
 | `F5`           | Refresh devices                  |
 | `Ctrl+E`       | Eject the storyteller            |
+| `Escape`       | Cancel the current task          |
+
+With the keyboard, `Tab` moves from one element to the next (Stories / Podcasts switch, lists, buttons); in a list, the arrows, `Page Up/Down` and `Home`/`End` move the selection. The elements of the interface are named for screen readers (Orca, NVDA, VoiceOver).
 
 ## Features
 * Automatic **Update** detection

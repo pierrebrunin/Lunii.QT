@@ -187,6 +187,18 @@ pub fn trf(template: &str, args: &[&str]) -> String {
     format_with(&tr(template), args)
 }
 
+/// `123 MB` in the language of the interface (`123 Mo`).
+pub fn megabytes(number: &str) -> String {
+    trf("{} MB", &[number])
+}
+
+/// A size in megabytes, one decimal: `26.9 MB` (`26,9 Mo`).
+pub fn size(bytes: u64) -> String {
+    let number = format!("{:.1}", bytes as f64 / 1024.0 / 1024.0);
+    // the decimal separator of the language
+    megabytes(&number.replace('.', &tr(".")))
+}
+
 /// Translates an already formatted message (log messages from `lunii-core`).
 pub fn tr_message(msg: &str) -> String {
     let Some(catalog) = CATALOG.get() else {
@@ -374,6 +386,13 @@ mod tests {
             missing.len(),
             missing.join("\n")
         );
+    }
+
+    #[test]
+    fn sizes_in_french() {
+        assert!(init("fr"));
+        assert_eq!(size(28_206_694), "26,9 Mo");
+        assert_eq!(trf("{} (low)", &[&megabytes("312")]), "312 Mo (faible)");
     }
 
     #[test]

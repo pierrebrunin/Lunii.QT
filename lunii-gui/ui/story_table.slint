@@ -1,7 +1,7 @@
 // Story list.
 
 import { ListView, Palette } from "std-widgets.slint";
-import { StoryRow, Theme } from "common.slint";
+import { StoryRow, Theme, FocusFrame } from "common.slint";
 
 component HeaderCell inherits Text {
     vertical-alignment: center;
@@ -50,6 +50,11 @@ export component StoryTable inherits Rectangle {
     background: Palette.alternate-background;
     opacity: root.interactive ? 1 : 0.6;
 
+    // keyboard focus on the list (dialog closed...)
+    public function focus-list() {
+        focus-scope.focus();
+    }
+
     public function scroll-to-row(row: int) {
         if (row < 0) {
             return;
@@ -63,6 +68,11 @@ export component StoryTable inherits Rectangle {
 
     focus-scope := FocusScope {
         enabled: root.interactive;
+        // for screen readers: a list, its current row announced
+        accessible-role: AccessibleRole.list;
+        accessible-label: @tr("Stories");
+        accessible-item-count: root.rows.length;
+        accessible-delegate-focus: max(0, root.current-row);
         key-pressed(event) => {
             if (event.modifiers.alt || (event.modifiers.control && event.text != "a")) {
                 return reject;
@@ -142,10 +152,27 @@ export component StoryTable inherits Rectangle {
             }
 
             list := ListView {
+                // the list is the focus scope above
+                accessible-role: none;
                 for row[index] in root.rows: Rectangle {
                     height: root.row-height;
-                    background: row.selected ? Theme.selection : (index == root.current-row && focus-scope.has-focus ? #8883 : transparent);
-                    property <color> fg: row.selected ? white : (row.hidden ? Theme.hidden-text : Palette.foreground);
+                    background: row.selected ? Theme.selection : transparent;
+                    property <color> fg: row.selected ? Theme.selection-text : (row.hidden ? Theme.hidden-text : Palette.foreground);
+                    accessible-role: list-item;
+                    accessible-item-index: index;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: row.selected;
+                    accessible-label: row.name
+                        + (row.hidden ? ", " + @tr("hidden") : "")
+                        + (root.show-nm && row.night-mode ? ", " + @tr("night mode") : "")
+                        + (root.show-db ? ", " + (row.official ? @tr("official database") : @tr("third-party database")) : "")
+                        + (root.show-duration && row.duration != "" ? ", " + row.duration : "")
+                        + (root.show-size && row.size != "" ? ", " + row.size : "");
+                    // the current row, once the list has the keyboard focus
+                    if index == root.current-row && focus-scope.has-focus: FocusFrame {
+                        border-radius: 2px;
+                        border-color: row.selected ? Theme.selection-text : Theme.selection;
+                    }
 
                     HorizontalLayout {
                         padding-left: 6px;
@@ -153,6 +180,7 @@ export component StoryTable inherits Rectangle {
                         padding-right: 14px;
                         spacing: 4px;
                         Text {
+                            accessible-role: none;
                             text: row.name;
                             color: fg;
                             font-italic: row.hidden;
@@ -163,6 +191,7 @@ export component StoryTable inherits Rectangle {
                         if root.show-nm: Rectangle {
                             width: root.col-flag;
                             if row.night-mode: Text {
+                                accessible-role: none;
                                 text: "☾";
                                 color: fg;
                                 font-size: 16px;
@@ -171,6 +200,7 @@ export component StoryTable inherits Rectangle {
                             }
                         }
                         if root.show-db: Text {
+                            accessible-role: none;
                             text: row.official ? "O" : "T";
                             color: fg;
                             width: root.col-flag;
@@ -178,6 +208,7 @@ export component StoryTable inherits Rectangle {
                             vertical-alignment: center;
                         }
                         if root.show-uuid: Text {
+                            accessible-role: none;
                             text: row.uuid;
                             color: fg;
                             width: root.col-uuid;
@@ -187,6 +218,7 @@ export component StoryTable inherits Rectangle {
                             overflow: elide;
                         }
                         if root.show-duration: Text {
+                            accessible-role: none;
                             text: row.duration;
                             color: fg;
                             width: root.col-duration;
@@ -194,6 +226,7 @@ export component StoryTable inherits Rectangle {
                             vertical-alignment: center;
                         }
                         if root.show-size: Text {
+                            accessible-role: none;
                             text: row.size;
                             color: fg;
                             width: root.col-size;

@@ -187,6 +187,9 @@ Et aussi :
 | `F1`           | À propos de l'application                           |
 | `F5`           | Réactualise les appareils                           |
 | `Ctrl+E`       | Éjecte la conteuse                                  |
+| `Échap`        | Annule la tâche en cours                            |
+
+Au clavier, `Tab` passe d'un élément à l'autre (sélecteur Histoires / Podcasts, listes, boutons) ; dans une liste, les flèches, `Page préc./suiv.` et `Début`/`Fin` déplacent la sélection. Les éléments de l'interface sont nommés pour les lecteurs d'écran (Orca, NVDA, VoiceOver).
 
 ## Fonctionnalités
 * Détection automatique des **Mises à jour**

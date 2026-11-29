@@ -222,7 +222,31 @@ vérification des mises à jour, glisser-déposer d'archives.
 Deux vues, au choix en haut de la fenêtre : **Histoires** (la liste de
 l'appareil) et **Podcasts**. Les dialogues (suppression, connexion, ajout d'un
 podcast, informations de l'appareil, mode nuit, à propos) sont modaux : tant que l'un est ouvert, les menus et leurs raccourcis
-sont désactivés ; Échap ou la croix le ferme.
+sont désactivés, ainsi que les contrôles de la fenêtre (Tab reste dans le dialogue) ; Échap ou la croix le ferme.
+
+### Accessibilité
+
+L'interface vise le RGAA (appliqué à une application de bureau) :
+
+- **Couleurs** : celles de `Theme` (`ui/common.slint`), choisies pour un
+  contraste d'au moins 4,5:1 sur les fonds clairs et sombres ; pas de
+  couleur en dur. Le texte sur `Theme.selection` est `Theme.selection-text`.
+  Une information n'est jamais donnée par la seule couleur (texte, forme).
+- **Clavier** : tout se fait sans souris. Un élément cliquable maison a un
+  `FocusScope` (Espace / Entrée) et un `FocusFrame` quand il a le focus :
+  `FlatButton`, `IconButton`, `Link`, `ViewSwitch`, en-têtes de tri. Une liste
+  est un `FocusScope` (flèches, Début / Fin) qui encadre sa ligne courante.
+- **Lecteurs d'écran** : un bouton sans texte a un `accessible-label` (le
+  `label` de `FlatButton`, `accessible-label` d'un `Button` à symbole). Une
+  liste a `accessible-role: list`, `accessible-item-count` et
+  `accessible-delegate-focus` (sa ligne courante) ; chaque ligne
+  `accessible-role: list-item`, `accessible-item-index`,
+  `accessible-item-selected` et un `accessible-label` qui la résume, ses
+  `Text` en `accessible-role: none`. La barre d'état est une
+  `accessible-live-region`.
+- **Dialogues** : le focus y entre à l'ouverture (`focus-panel()` ou un
+  champ), sur Annuler avant une suppression ; il revient à la liste à la
+  fermeture.
 
 ### Albums MP3
 

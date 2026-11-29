@@ -291,8 +291,10 @@ impl App {
             if std::mem::take(&mut app.state.borrow_mut().podcasts.confirm_removal) {
                 app.podcast_import();
             } else {
-                let uuids = app.selected_uuids();
-                app.launch(Task::Remove { uuids });
+                let uuids = std::mem::take(&mut app.state.borrow_mut().list.to_remove);
+                if !uuids.is_empty() {
+                    app.launch(Task::Remove { uuids });
+                }
             }
         });
         on!(on_login_accepted, |app| app.firmware_login());

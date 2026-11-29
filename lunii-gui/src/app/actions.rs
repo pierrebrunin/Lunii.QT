@@ -15,6 +15,7 @@ impl App {
         let ui = self.ui();
         match action {
             Action::RefreshDevices => self.refresh_devices(),
+            Action::Abort => self.abort(),
             Action::ImportDb => {
                 let studio_dir = dirs_home().join(".studio").join("db");
                 if let Some(file) = rfd::FileDialog::new()
@@ -133,20 +134,26 @@ impl App {
                 }
             }
             Action::Remove => {
-                let names: Vec<String> = {
+                let (names, uuids): (Vec<String>, Vec<String>) = {
                     let st = self.state.borrow();
                     st.list
                         .visible
                         .iter()
                         .map(|&i| &st.list.stories[i])
                         .filter(|s| st.list.selected.contains(&s.uuid))
-                        .map(|s| s.name.clone())
-                        .collect()
+                        .map(|s| (s.name.clone(), s.str_uuid.clone()))
+                        .unzip()
                 };
                 if names.is_empty() {
                     return;
                 }
-                self.state.borrow_mut().podcasts.confirm_removal = false;
+                {
+                    let mut st = self.state.borrow_mut();
+                    st.podcasts.confirm_removal = false;
+                    // the stories listed in the dialog: removed even if the
+                    // selection changes meanwhile
+                    st.list.to_remove = uuids;
+                }
                 self.confirm(
                     DialogKind::ConfirmRemove,
                     tr("You are requesting to delete : \n"),
@@ -332,6 +339,8 @@ impl App {
         }
         match result {
             Ok(config) => {
+                self.ui()
+                    .set_nm_active(config[LUNII_CFGPOS_NM_ENABLED] == 1);
                 if let Some(d) = self.state.borrow_mut().devices.info.as_mut() {
                     d.config = Some(config);
                 }

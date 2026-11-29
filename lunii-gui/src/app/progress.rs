@@ -29,9 +29,9 @@ pub(crate) fn transfer_text(done: u64, total: u64, elapsed: Duration) -> String 
     trf(
         "{} / {} · {} left · {}",
         &[
-            &lunii_core::format::size(done),
-            &lunii_core::format::size(total),
-            &lunii_core::format::size(total - done),
+            &crate::i18n::size(done),
+            &crate::i18n::size(total),
+            &crate::i18n::size(total - done),
             &lunii_core::format::secs(elapsed.as_secs()),
         ],
     )
@@ -138,15 +138,17 @@ mod tests {
 
     #[test]
     fn transfer() {
+        // the catalog is shared by the tests: French for all of them
+        assert!(crate::i18n::init("fr"));
         let mb = 1024 * 1024;
         assert_eq!(
             transfer_text(12 * mb, 85 * mb, Duration::from_secs(200)),
-            "12.0 MB / 85.0 MB · 73.0 MB left · 3 min 20 s"
+            "12,0 Mo / 85,0 Mo · reste 73,0 Mo · 3 min 20 s"
         );
         // more written than expected (index files...): nothing left
         assert_eq!(
             transfer_text(90 * mb, 85 * mb, Duration::from_secs(5)),
-            "85.0 MB / 85.0 MB · 0.0 MB left · 5 s"
+            "85,0 Mo / 85,0 Mo · reste 0,0 Mo · 5 s"
         );
     }
 }

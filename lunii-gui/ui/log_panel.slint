@@ -11,6 +11,8 @@ export component LogPanel inherits Rectangle {
     in-out property <string> filter;
     // path of the log file, shown as a tooltip-like hint
     in property <string> file-path;
+    // no dialog open over the panel
+    in property <bool> enabled: true;
 
     callback filter-changed();
     callback clear-clicked();
@@ -33,7 +35,9 @@ export component LogPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             ComboBox {
-                model: ["NONE", "DEBUG", "INFO", "WARNING", "ERROR"];
+                accessible-label: @tr("Log level");
+                enabled: root.enabled;
+                model: [@tr("Everything"), @tr("Debug"), @tr("Information"), @tr("Warnings"), @tr("Errors")];
                 current-index <=> root.level-index;
                 selected => { root.filter-changed(); }
                 width: 120px;
@@ -41,15 +45,19 @@ export component LogPanel inherits Rectangle {
             LineEdit {
                 text <=> root.filter;
                 placeholder-text: @tr("(Log filter text)");
+                accessible-label: @tr("Filter the log");
+                enabled: root.enabled;
                 edited => { root.filter-changed(); }
                 horizontal-stretch: 1;
             }
-            Button { text: @tr("Copy"); clicked => { root.copy-clicked(); } }
-            Button { text: @tr("Clear"); clicked => { root.clear-clicked(); } }
-            Button { text: @tr("Open log folder"); clicked => { root.open-folder-clicked(); } }
+            Button { text: @tr("Copy"); enabled: root.enabled; clicked => { root.copy-clicked(); } }
+            Button { text: @tr("Clear"); enabled: root.enabled; clicked => { root.clear-clicked(); } }
+            Button { text: @tr("Open log folder"); enabled: root.enabled; clicked => { root.open-folder-clicked(); } }
             IconButton {
                 icon: @image-url("../../res/remove.png");
                 icon-size: 18px;
+                label: @tr("Close the log");
+                enabled: root.enabled;
                 y: (parent.height - self.height) / 2;
                 clicked => { root.close-clicked(); }
             }
@@ -67,7 +75,7 @@ export component LogPanel inherits Rectangle {
                     wrap: word-wrap;
                     font-family: Theme.mono-font;
                     font-size: 12px;
-                    color: line.level == 3 ? Theme.warning : (line.level == 2 ? #c77700 : (line.level == 0 ? Theme.hidden-text : Palette.foreground));
+                    color: line.level == 3 ? Theme.warning : (line.level == 2 ? Theme.caution : (line.level == 0 ? Theme.hidden-text : Palette.foreground));
                 }
             }
             if root.lines.length == 0: Text {
@@ -79,7 +87,7 @@ export component LogPanel inherits Rectangle {
         if root.file-path != "": Text {
             text: @tr("Also written to {}", root.file-path);
             color: Theme.hidden-text;
-            font-size: 11px;
+            font-size: 12px;
             overflow: elide;
         }
     }

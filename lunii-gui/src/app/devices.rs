@@ -145,8 +145,11 @@ impl App {
         match dev.space {
             Some(space) => {
                 let free = lunii_core::format::megabytes(space.free);
-                ui.set_free_space(format!("{free} MB").into());
-                ui.set_low_space(free < 500);
+                let low = free < 500;
+                let text = crate::i18n::megabytes(&free.to_string());
+                // in words too, not only in red
+                ui.set_free_space(if low { trf("{} (low)", &[&text]) } else { text }.into());
+                ui.set_low_space(low);
             }
             None => {
                 ui.set_free_space("".into());
@@ -173,7 +176,7 @@ impl App {
                 free,
                 total: Some(total),
             }) => trf("{} MB free of {} MB", &[&mb(free), &mb(total)]),
-            Some(Space { free, total: None }) => format!("{} MB", mb(free)),
+            Some(Space { free, total: None }) => crate::i18n::megabytes(&mb(free)),
             None => "?".into(),
         };
         let hidden = st.list.stories.iter().filter(|s| s.hidden).count();
@@ -412,6 +415,7 @@ impl App {
         ui.set_device_ready(false);
         ui.set_list_placeholder("".into());
         ui.set_nm_available(false);
+        ui.set_nm_active(false);
         self.rebuild_rows();
         // its followed podcasts with it
         self.podcasts_refresh_device();
@@ -676,6 +680,10 @@ impl App {
         let missing_keys = info.version == DeviceVersion::LuniiV3 && !info.can_import;
         let sizes_unknown = stories.iter().any(|s| s.size.is_none());
         let nm_supported = info.config.is_some();
+        let nm_active = info
+            .config
+            .as_ref()
+            .is_some_and(|c| c[LUNII_CFGPOS_NM_ENABLED] == 1);
 
         {
             let mut st = self.state.borrow_mut();
@@ -687,6 +695,7 @@ impl App {
 
         ui.set_device_icon(if is_flam { flam_icon() } else { lunii_icon() });
         ui.set_nm_available(nm_supported);
+        ui.set_nm_active(nm_active);
         ui.set_device_ready(true);
         ui.set_list_placeholder(
             tr("Drop your story archives here, or use Stories / Import").into(),

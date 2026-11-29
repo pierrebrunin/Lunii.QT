@@ -1,21 +1,41 @@
 // Podcasts view: the followed podcasts on the left, the episodes of the
 // selected one on the right, to import on the device.
 
-import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
-import { Theme, EpisodeRow, FollowedRow } from "common.slint";
+import { Button, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
+import { Theme, EpisodeRow, FollowedRow, FocusFrame, Link, CheckMark } from "common.slint";
 
-// Column header: a click sorts by it, again reverses the order.
+// Column header: a click (Space / Enter once reached with Tab) sorts by it,
+// again reverses the order.
 component SortHeader inherits Rectangle {
     in property <string> text;
     in property <TextHorizontalAlignment> horizontal-alignment: left;
     in property <bool> sorted;
     in property <bool> ascending;
+    in property <bool> enabled: true;
     callback clicked();
+    accessible-role: button;
+    accessible-label: root.text + (root.sorted ? ", " + (root.ascending ? @tr("sorted ascending") : @tr("sorted descending")) : "");
+    accessible-action-default => { root.clicked(); }
     area := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    focus := FocusScope {
+        x: 0;
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    if focus.has-focus: FocusFrame { border-radius: 2px; }
     Text {
+        accessible-role: none;
         width: 100%;
         text: root.text + (root.sorted ? (root.ascending ? " ▲" : " ▼") : "");
         horizontal-alignment: root.horizontal-alignment;
@@ -58,6 +78,8 @@ export component PodcastsView inherits HorizontalLayout {
     in property <bool> interactive;
     // a device is opened: the followed podcasts are kept on it
     in property <bool> device;
+    // no dialog open over the view
+    in property <bool> enabled: true;
     // "+": the dialog adding a podcast
     callback add();
     callback select(index: int);
@@ -106,8 +128,9 @@ export component PodcastsView inherits HorizontalLayout {
             }
             Button {
                 text: "+";
+                accessible-label: @tr("Add a podcast");
                 width: 36px;
-                enabled: root.device;
+                enabled: root.device && root.enabled;
                 clicked => { root.add(); }
             }
         }
@@ -124,30 +147,81 @@ export component PodcastsView inherits HorizontalLayout {
                 color: Theme.hidden-text;
                 vertical-alignment: center;
             }
-            ListView {
-                for row[i] in root.followed: Rectangle {
-                    height: 42px;
-                    background: i == root.current ? Theme.selection : feed-area.has-hover ? #8882 : transparent;
-                    feed-area := TouchArea {
-                        clicked => {
-                            root.selected-row = -1;
-                            root.select(i);
-                        }
+            // keyboard: the arrows, Home / End choose the podcast
+            followed-scope := FocusScope {
+                enabled: root.enabled && root.followed.length > 0;
+                accessible-role: AccessibleRole.list;
+                accessible-label: @tr("Followed podcasts");
+                accessible-item-count: root.followed.length;
+                accessible-delegate-focus: max(0, root.current);
+                function go(index: int) {
+                    let i = max(0, min(root.followed.length - 1, index));
+                    if (i != root.current) {
+                        root.selected-row = -1;
+                        root.select(i);
                     }
-                    VerticalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        alignment: center;
-                        Text {
-                            text: row.title;
-                            overflow: elide;
-                            color: i == root.current ? #fff : Palette.foreground;
+                }
+                key-pressed(event) => {
+                    if (event.modifiers.alt || event.modifiers.control) {
+                        return reject;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        self.go(root.current < 0 ? 0 : root.current - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        self.go(root.current + 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Home) {
+                        self.go(0);
+                        return accept;
+                    }
+                    if (event.text == Key.End) {
+                        self.go(root.followed.length - 1);
+                        return accept;
+                    }
+                    reject
+                }
+                followed-list := ListView {
+                    accessible-role: none;
+                    for row[i] in root.followed: Rectangle {
+                        height: 42px;
+                        background: i == root.current ? Theme.selection : feed-area.has-hover ? #8882 : transparent;
+                        accessible-role: list-item;
+                        accessible-item-index: i;
+                        accessible-item-selectable: true;
+                        accessible-item-selected: i == root.current;
+                        accessible-label: row.title + (row.info != "" ? ", " + row.info : "");
+                        feed-area := TouchArea {
+                            enabled: root.enabled;
+                            clicked => {
+                                followed-scope.focus();
+                                root.selected-row = -1;
+                                root.select(i);
+                            }
                         }
-                        Text {
-                            text: row.info;
-                            font-size: 11px;
-                            overflow: elide;
-                            color: i == root.current ? #fff : Theme.hidden-text;
+                        VerticalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            alignment: center;
+                            Text {
+                                text: row.title;
+                                overflow: elide;
+                                color: i == root.current ? Theme.selection-text : Palette.foreground;
+                                accessible-role: none;
+                            }
+                            Text {
+                                text: row.info;
+                                font-size: 12px;
+                                overflow: elide;
+                                color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                                accessible-role: none;
+                            }
+                        }
+                        if i == root.current && followed-scope.has-focus: FocusFrame {
+                            border-radius: 2px;
+                            border-color: Theme.selection-text;
                         }
                     }
                 }
@@ -182,24 +256,13 @@ export component PodcastsView inherits HorizontalLayout {
                     font-weight: 600;
                     wrap: word-wrap;
                 }
-                // click: opened; right click: a menu to copy it
-                if !root.loading && root.page != "": Text {
+                // click: opened; right click (Menu key): a menu to copy it
+                if !root.loading && root.page != "": Link {
                     text: root.page;
                     font-size: 12px;
                     overflow: elide;
-                    color: #3584e4;
-                    TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.open-page(); }
-                        pointer-event(event) => {
-                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                                root.page-menu({
-                                    x: self.absolute-position.x + self.mouse-x,
-                                    y: self.absolute-position.y + self.mouse-y,
-                                });
-                            }
-                        }
-                    }
+                    clicked => { root.open-page(); }
+                    menu(position) => { root.page-menu(position); }
                 }
             }
             if root.current >= 0: VerticalLayout {
@@ -208,13 +271,14 @@ export component PodcastsView inherits HorizontalLayout {
                     spacing: 6px;
                     Button {
                         text: "↻";
+                        accessible-label: @tr("Reload the episodes");
                         width: 36px;
-                        enabled: !root.loading;
+                        enabled: !root.loading && root.enabled;
                         clicked => { root.refresh(); }
                     }
                     Button {
                         text: @tr("Unfollow");
-                        enabled: root.interactive;
+                        enabled: root.interactive && root.enabled;
                         clicked => { root.unfollow(); }
                     }
                 }
@@ -226,12 +290,24 @@ export component PodcastsView inherits HorizontalLayout {
             LineEdit {
                 text <=> root.filter;
                 placeholder-text: @tr("Filter the episodes by title");
+                accessible-label: @tr("Filter the episodes by title");
+                enabled: root.enabled;
                 edited => { root.filter-edited(); }
                 horizontal-stretch: 1;
             }
             // the episodes shown
-            Button { text: @tr("All"); clicked => { root.select-all(true); } }
-            Button { text: @tr("None"); clicked => { root.select-all(false); } }
+            Button {
+                text: @tr("All");
+                accessible-label: @tr("Check all the episodes shown");
+                enabled: root.enabled;
+                clicked => { root.select-all(true); }
+            }
+            Button {
+                text: @tr("None");
+                accessible-label: @tr("Uncheck all the episodes shown");
+                enabled: root.enabled;
+                clicked => { root.select-all(false); }
+            }
         }
         if root.rows.length == 0 && root.filter != "": Rectangle {
             vertical-stretch: 1;
@@ -252,7 +328,11 @@ export component PodcastsView inherits HorizontalLayout {
             scope := FocusScope {
                 width: 100%;
                 height: 100%;
-                enabled: root.interactive;
+                enabled: root.interactive && root.enabled;
+                accessible-role: AccessibleRole.list;
+                accessible-label: @tr("Episodes");
+                accessible-item-count: root.rows.length;
+                accessible-delegate-focus: max(0, root.selected-row);
                 function go(row: int) {
                     root.selected-row = max(0, min(root.rows.length - 1, row));
                     self.reveal();
@@ -326,6 +406,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 text: @tr("On the device");
                                 width: root.col-device;
                                 sorted: root.sort-column == 3;
+                                enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(3); }
                             }
@@ -333,6 +414,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 text: @tr("Title");
                                 horizontal-stretch: 1;
                                 sorted: root.sort-column == 0;
+                                enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(0); }
                             }
@@ -341,6 +423,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 width: root.col-duration;
                                 horizontal-alignment: right;
                                 sorted: root.sort-column == 1;
+                                enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(1); }
                             }
@@ -349,6 +432,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 width: root.col-date;
                                 horizontal-alignment: right;
                                 sorted: root.sort-column == 2;
+                                enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(2); }
                             }
@@ -356,12 +440,35 @@ export component PodcastsView inherits HorizontalLayout {
                         Rectangle { y: parent.height - 1px; height: 1px; background: Palette.border; }
                     }
                     episode-list := ListView {
+                        accessible-role: none;
                         for row[i] in root.rows: Rectangle {
                             height: root.row-height;
                             property <bool> enabled: !row.present || row.removable;
                             property <bool> selected: i == root.selected-row;
+                            property <bool> checked: row.present ? !row.remove : row.checked;
+                            property <string> state: row.remove ? @tr("to remove") : row.checked && !row.present ? @tr("to import") : "";
                             background: selected ? Theme.selection : area.has-hover ? #8882 : transparent;
-                            property <color> fg: selected ? #fff : enabled ? Palette.foreground : Theme.hidden-text;
+                            property <color> fg: selected ? Theme.selection-text : enabled ? Palette.foreground : Theme.hidden-text;
+                            accessible-role: list-item;
+                            accessible-item-index: i;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: selected;
+                            accessible-checkable: enabled;
+                            accessible-checked: checked;
+                            accessible-label: row.title
+                                + (row.duration != "" ? ", " + row.duration : "")
+                                + (row.date != "" ? ", " + row.date : "")
+                                + (row.present ? ", " + @tr("on the device") : "")
+                                + (state != "" ? ", " + state : "");
+                            accessible-action-default => {
+                                if (enabled) {
+                                    root.toggle(row.index);
+                                }
+                            }
+                            if selected && scope.has-focus: FocusFrame {
+                                border-radius: 2px;
+                                border-color: Theme.selection-text;
+                            }
                             // a click selects the row; only its box checks it
                             area := TouchArea {
                                 clicked => {
@@ -383,11 +490,11 @@ export component PodcastsView inherits HorizontalLayout {
                                     // clicks go to the TouchArea over it, that
                                     // checks or unchecks the episode
                                     Rectangle {
-                                        width: box.preferred-width;
-                                        box := CheckBox {
-                                            width: 100%;
-                                            checked: row.present ? !row.remove : row.checked;
+                                        width: 22px;
+                                        CheckMark {
+                                            checked: checked;
                                             enabled: enabled;
+                                            inverted: selected;
                                         }
                                         TouchArea {
                                             enabled: enabled;
@@ -399,15 +506,17 @@ export component PodcastsView inherits HorizontalLayout {
                                         }
                                     }
                                     Text {
-                                        text: row.remove ? @tr("to remove") : row.checked && !row.present ? @tr("to import") : "";
-                                        color: selected ? #fff : row.remove ? #d33 : Theme.selection;
-                                        font-size: 11px;
+                                        text: state;
+                                        color: selected ? Theme.selection-text : row.remove ? Theme.warning : Theme.selection;
+                                        font-size: 12px;
+                                        accessible-role: none;
                                         vertical-alignment: center;
                                         horizontal-stretch: 1;
                                         overflow: elide;
                                     }
                                 }
                                 Text {
+                                    accessible-role: none;
                                     text: row.title;
                                     color: fg;
                                     overflow: elide;
@@ -415,6 +524,7 @@ export component PodcastsView inherits HorizontalLayout {
                                     horizontal-stretch: 1;
                                 }
                                 Text {
+                                    accessible-role: none;
                                     text: row.duration;
                                     color: fg;
                                     width: root.col-duration;
@@ -422,6 +532,7 @@ export component PodcastsView inherits HorizontalLayout {
                                     vertical-alignment: center;
                                 }
                                 Text {
+                                    accessible-role: none;
                                     text: row.date;
                                     color: fg;
                                     width: root.col-date;
@@ -445,6 +556,8 @@ export component PodcastsView inherits HorizontalLayout {
                 vertical-alignment: center;
             }
             ComboBox {
+                accessible-label: @tr("Import as:");
+                enabled: root.enabled;
                 model: [@tr("an album (a menu to choose the episode)"), @tr("one story per episode")];
                 current-index <=> root.mode;
                 selected => { root.mode-changed(); }
@@ -460,7 +573,7 @@ export component PodcastsView inherits HorizontalLayout {
                     : root.selected-count == 0 ? @tr("Remove ({})", root.remove-count)
                     : @tr("Import ({}) and remove ({})", root.selected-count, root.remove-count);
                 primary: true;
-                enabled: root.can-import && (root.selected-count > 0 || root.remove-count > 0);
+                enabled: root.can-import && root.enabled && (root.selected-count > 0 || root.remove-count > 0);
                 clicked => { root.import(); }
             }
         }

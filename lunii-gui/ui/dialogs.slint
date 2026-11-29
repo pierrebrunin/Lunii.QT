@@ -1,20 +1,26 @@
 // Modal dialogs, displayed as overlays inside the main window.
 
 import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, SpinBox, Spinner, VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
-import { Link, Theme, InfoRow, PodcastResult } from "common.slint";
+import { Link, Theme, InfoRow, PodcastResult, FocusFrame } from "common.slint";
 
 /// Dimmed background + centered panel with a title band. Clicking outside
 /// does nothing (modal); Escape or the cross closes it. The main window
-/// disables its menus while a dialog is open.
+/// disables its menus and its controls while a dialog is open: Tab stays in
+/// the dialog. The keyboard focus is in the dialog once opened (see
+/// `focus-panel`, called by the dialogs focusing nothing else).
 export component Overlay inherits Rectangle {
     in property <string> title;
     in property <length> panel-width: 420px;
     callback close();
 
+    public function focus-panel() {
+        panel-scope.focus();
+    }
+
     background: #000a;
     TouchArea { }   // swallow clicks
 
-    FocusScope {
+    panel-scope := FocusScope {
         key-pressed(event) => {
             if (event.text == Key.Escape) {
                 root.close();
@@ -57,11 +63,15 @@ export component Overlay inherits Rectangle {
                                 border-radius: 4px;
                                 background: close-area.has-hover ? #8884 : transparent;
                                 Text {
+                                    accessible-role: none;
                                     text: "✕";
                                     font-size: 14px;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }
+                                accessible-role: button;
+                                accessible-label: @tr("Close");
+                                accessible-action-default => { root.close(); }
                                 close-area := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => { root.close(); }
@@ -89,6 +99,8 @@ export component ConfirmRemoveDialog inherits Overlay {
     callback accepted();
 
     title: @tr("Delete stories");
+    // Enter: nothing removed
+    init => { cancel.focus(); }
 
     Text {
         text: root.message;
@@ -97,8 +109,8 @@ export component ConfirmRemoveDialog inherits Overlay {
     HorizontalLayout {
         alignment: end;
         spacing: 8px;
-        Button { text: @tr("Cancel"); clicked => { root.close(); } }
-        Button { text: "OK"; primary: true; clicked => { root.accepted(); } }
+        cancel := Button { text: @tr("Cancel"); clicked => { root.close(); } }
+        Button { text: @tr("Remove"); primary: true; clicked => { root.accepted(); } }
     }
 }
 
@@ -111,6 +123,7 @@ export component UnfollowDialog inherits Overlay {
     title: @tr("Unfollow the podcast");
     // three buttons on one line, their French labels the longest
     panel-width: 520px;
+    init => { cancel.focus(); }
 
     Text {
         text: root.message;
@@ -119,7 +132,7 @@ export component UnfollowDialog inherits Overlay {
     HorizontalLayout {
         alignment: end;
         spacing: 8px;
-        Button { text: @tr("Cancel"); clicked => { root.close(); } }
+        cancel := Button { text: @tr("Cancel"); clicked => { root.close(); } }
         Button { text: @tr("Keep on the device"); clicked => { root.accepted(false); } }
         Button { text: @tr("Remove from the device"); clicked => { root.accepted(true); } }
     }
@@ -133,14 +146,17 @@ export component LoginDialog inherits Overlay {
     title: @tr("LuniiStore credentials");
     panel-width: 340px;
 
-    Text { text: "Email:"; }
+    Text { text: @tr("Email:"); accessible-role: none; }
     email-edit := LineEdit {
         text <=> root.email;
+        accessible-label: @tr("Email");
+        input-type: InputType.text;
         accepted => { password-edit.focus(); }
     }
-    Text { text: @tr("Password:"); }
+    Text { text: @tr("Password:"); accessible-role: none; }
     password-edit := LineEdit {
         text <=> root.password;
+        accessible-label: @tr("Password");
         input-type: InputType.password;
         accepted => { root.accepted(); }
     }
@@ -148,7 +164,7 @@ export component LoginDialog inherits Overlay {
         alignment: end;
         spacing: 8px;
         Button { text: @tr("Cancel"); clicked => { root.close(); } }
-        Button { text: "Login"; primary: true; clicked => { root.accepted(); } }
+        Button { text: @tr("Log in"); primary: true; clicked => { root.accepted(); } }
     }
 
     init => { email-edit.focus(); }
@@ -185,10 +201,12 @@ export component NightModeDialog inherits Overlay {
 
     title: @tr("Night mode settings");
     panel-width: 520px;
+    init => { self.focus-panel(); }
 
     HorizontalLayout {
         spacing: 14px;
         Image {
+            accessible-role: none;
             source: root.nm-enabled ? @image-url("../../res/bg_night_mode.png") : @image-url("../../res/bg_day_mode.png");
             width: 150px;
             height: 150px;
@@ -235,6 +253,7 @@ export component NightModeDialog inherits Overlay {
             opacity: root.nm-enabled && root.nm-autoplay ? 1 : 0.5;
         }
         SpinBox {
+            accessible-label: @tr("Max stories to play");
             minimum: 1;
             maximum: 8;
             value <=> root.nm-max-stories;
@@ -263,10 +282,12 @@ export component AboutDialog inherits Overlay {
 
     title: @tr("About");
     panel-width: 600px;
+    init => { self.focus-panel(); }
 
     HorizontalLayout {
         spacing: 16px;
         Image {
+            accessible-role: none;
             source: @image-url("../../res/lunii_about.png");
             height: 220px;
             image-fit: contain;
@@ -280,7 +301,7 @@ export component AboutDialog inherits Overlay {
                 font-weight: 700;
             }
             Text {
-                text: @tr("This application is a PoC that allows to manage the contents of your own Lunii Storyteller, including changing stories order, backup (for personal usage only), restore, and downloading your latest Lunii firmware (to eventually restore from a broken device).");
+                text: @tr("This application manages the contents of your Lunii and Flam storytellers: order of the stories, backup (for personal use only), restore, MP3 albums, podcasts, and download of the firmware (to repair a storyteller).");
                 wrap: word-wrap;
             }
             Text { text: @tr("Powered by Rust and Slint"); }
@@ -318,6 +339,7 @@ export component DeviceInfoDialog inherits Overlay {
 
     title: @tr("Device information");
     panel-width: 620px;
+    init => { self.focus-panel(); }
 
     VerticalLayout {
         spacing: 6px;
@@ -389,11 +411,16 @@ export component AddPodcastDialog inherits Overlay {
     panel-width: 560px;
     init => { query-edit.focus(); }
 
+    // result highlighted with the keyboard (Enter chooses it)
+    property <int> cursor: -1;
+    changed results => { root.cursor = -1; }
+
     HorizontalLayout {
         spacing: 6px;
         query-edit := LineEdit {
             text <=> root.query;
             placeholder-text: @tr("Podcast name or address");
+            accessible-label: @tr("Podcast name or address");
             accepted => { root.submit(); }
         }
         if !root.working: Button {
@@ -407,6 +434,7 @@ export component AddPodcastDialog inherits Overlay {
             width: 110px;
             Spinner {
                 indeterminate: true;
+                accessible-label: @tr("Searching...");
                 width: 22px;
                 height: 22px;
             }
@@ -419,22 +447,82 @@ export component AddPodcastDialog inherits Overlay {
         color: Theme.hidden-text;
     }
     CheckBox {
+        accessible-label: self.text;
         text: @tr("Children's podcasts only (Apple Podcasts search)");
         checked <=> root.kids-only;
         toggled => { root.kids-toggled(); }
     }
-    if root.results.length > 0: Rectangle {
+    // keyboard: the arrows highlight a result, Enter or Space chooses it
+    if root.results.length > 0: results-scope := FocusScope {
         height: min(290px, root.results.length * 54px + 2px);
+        accessible-role: AccessibleRole.list;
+        accessible-label: @tr("Podcasts found");
+        accessible-item-count: root.results.length;
+        accessible-delegate-focus: max(0, root.cursor >= 0 ? root.cursor : root.selected);
+        function go(index: int) {
+            root.cursor = max(0, min(root.results.length - 1, index));
+            if (root.cursor * 54px < -results-list.viewport-y) {
+                results-list.viewport-y = -root.cursor * 54px;
+            } else if ((root.cursor + 1) * 54px > -results-list.viewport-y + results-list.visible-height) {
+                results-list.viewport-y = -((root.cursor + 1) * 54px - results-list.visible-height);
+            }
+        }
+        key-pressed(event) => {
+            let from = root.cursor >= 0 ? root.cursor : root.selected;
+            if (event.text == Key.UpArrow) {
+                self.go(from < 0 ? 0 : from - 1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                self.go(from + 1);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                self.go(0);
+                return accept;
+            }
+            if (event.text == Key.End) {
+                self.go(root.results.length - 1);
+                return accept;
+            }
+            if ((event.text == Key.Return || event.text == " ") && from >= 0) {
+                if (root.results[from].available) {
+                    root.choose(from);
+                }
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
         border-width: 1px;
-        border-color: Palette.border;
-        ListView {
+        border-color: results-scope.has-focus ? Theme.selection : Palette.border;
+        results-list := ListView {
+            accessible-role: none;
             for row[i] in root.results: Rectangle {
                 height: 54px;
                 background: i == root.selected ? Theme.selection : result-area.has-hover && row.available ? #8882 : transparent;
+                accessible-role: list-item;
+                accessible-item-index: i;
+                accessible-item-selectable: row.available;
+                accessible-item-selected: i == root.selected;
+                accessible-label: row.title + ", " + row.info;
+                accessible-action-default => {
+                    if (row.available) {
+                        root.choose(i);
+                    }
+                }
                 result-area := TouchArea {
                     enabled: row.available;
                     mouse-cursor: row.available ? pointer : default;
-                    clicked => { root.choose(i); }
+                    clicked => {
+                        results-scope.focus();
+                        root.cursor = i;
+                        root.choose(i);
+                    }
+                }
+                if i == root.cursor && results-scope.has-focus: FocusFrame {
+                    border-radius: 2px;
+                    border-color: i == root.selected ? Theme.selection-text : Theme.selection;
                 }
                 HorizontalLayout {
                     padding: 5px;
@@ -449,6 +537,7 @@ export component AddPodcastDialog inherits Overlay {
                         background: #8883;
                         clip: true;
                         Image {
+                            accessible-role: none;
                             source: row.image;
                             width: 44px;
                             height: 44px;
@@ -462,23 +551,30 @@ export component AddPodcastDialog inherits Overlay {
                             text: row.title;
                             overflow: elide;
                             font-weight: 600;
-                            color: i == root.selected ? #fff : row.available ? Palette.foreground : Theme.hidden-text;
+                            color: i == root.selected ? Theme.selection-text : row.available ? Palette.foreground : Theme.hidden-text;
+                            accessible-role: none;
                         }
                         Text {
                             text: row.info;
-                            font-size: 11px;
+                            font-size: 12px;
                             overflow: elide;
-                            color: i == root.selected ? #fff : Theme.hidden-text;
+                            color: i == root.selected ? Theme.selection-text : Theme.hidden-text;
+                            accessible-role: none;
                         }
                     }
                 }
             }
         }
+        }
     }
-    if root.message != "": Text {
+    // the result of the check announced by screen readers
+    Text {
         text: root.message;
+        visible: root.message != "";
+        height: root.message != "" ? self.preferred-height : 0px;
         wrap: word-wrap;
         color: root.message-error ? Theme.warning : Palette.foreground;
+        accessible-live-region: polite;
     }
     HorizontalLayout {
         alignment: end;
