@@ -1435,3 +1435,6 @@ msgstr "Suppr"
 
 msgid "Esc"
 msgstr "Échap"
+
+msgid "{} of {}"
+msgstr "{} sur {}"

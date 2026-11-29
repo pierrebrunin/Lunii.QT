@@ -181,7 +181,10 @@ export component StoryTable inherits Rectangle {
                         + (root.show-nm && row.night-mode ? ", " + @tr("night mode") : "")
                         + (root.show-db ? ", " + (row.official ? @tr("official database") : @tr("third-party database")) : "")
                         + (root.show-duration && row.duration != "" ? ", " + row.duration : "")
-                        + (root.show-size && row.size != "" ? ", " + row.size : "");
+                        + (root.show-size && row.size != "" ? ", " + row.size : "")
+                        // the rows scrolled away are not counted by screen
+                        // readers: the position tells there are more
+                        + ", " + @tr("{} of {}", index + 1, root.rows.length);
                     // the current row, once the list has the keyboard focus
                     if index == root.current-row && focus-scope.has-focus: FocusFrame {
                         border-radius: 2px;

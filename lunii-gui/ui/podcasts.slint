@@ -213,7 +213,7 @@ export component PodcastsView inherits HorizontalLayout {
                         accessible-item-index: i;
                         accessible-item-selectable: true;
                         accessible-item-selected: i == root.current;
-                        accessible-label: row.title + (row.info != "" ? ", " + row.info : "");
+                        accessible-label: row.title + (row.info != "" ? ", " + row.info : "") + ", " + @tr("{} of {}", i + 1, root.followed.length);
                         feed-area := TouchArea {
                             enabled: root.enabled;
                             clicked => {
@@ -484,7 +484,8 @@ export component PodcastsView inherits HorizontalLayout {
                                 + (row.duration != "" ? ", " + row.duration : "")
                                 + (row.date != "" ? ", " + row.date : "")
                                 + (row.present ? ", " + @tr("on the device") : "")
-                                + (state != "" ? ", " + state : "");
+                                + (state != "" ? ", " + state : "")
+                                + ", " + @tr("{} of {}", i + 1, root.rows.length);
                             accessible-action-default => {
                                 if (enabled) {
                                     root.toggle(row.index);

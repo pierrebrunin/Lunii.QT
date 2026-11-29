@@ -95,7 +95,7 @@ export component CommandsDialog inherits Overlay {
                     accessible-item-selected: i == root.cursor;
                     accessible-checkable: command.checkable;
                     accessible-checked: command.checked;
-                    accessible-label: root.label(command);
+                    accessible-label: root.label(command) + ", " + @tr("{} of {}", i + 1, root.commands.length);
                     accessible-action-default => { root.try-run(i); }
                     area := TouchArea {
                         enabled: command.enabled;

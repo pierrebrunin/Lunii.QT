@@ -520,7 +520,7 @@ export component AddPodcastDialog inherits Overlay {
                 accessible-item-index: i;
                 accessible-item-selectable: row.available;
                 accessible-item-selected: i == root.selected;
-                accessible-label: row.title + ", " + row.info;
+                accessible-label: row.title + ", " + row.info + ", " + @tr("{} of {}", i + 1, root.results.length);
                 accessible-action-default => {
                     if (row.available) {
                         root.choose(i);
