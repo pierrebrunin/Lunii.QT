@@ -19,6 +19,11 @@ laissées pour plus tard. Retirer une entrée une fois traitée.
   plus petit). Ailleurs, seulement du texte libre (« dès 5 ans »,
   « ages 4-10 » dans `itunes:keywords`), rare et peu fiable.
 
+- **Détails en fenêtre étroite** : sous 760 px (texte agrandi), le panneau
+  de détails est masqué : description et pistes d'album (et leur
+  modification) ne sont plus accessibles. Les placer sous la liste, ou
+  derrière une commande.
+
 ## Erreurs ignorées
 
 - `app/podcast.rs:904` ignore l'échec de `podcast::follow` (la ligne 562 le
@@ -28,6 +33,9 @@ laissées pour plus tard. Retirer une entrée une fois traitée.
 
 ## Appareils
 
+- **« (hidden) » non traduit** : `lunii.rs:942` et `:969` collent
+  « (hidden) » au message « {} histoires lues » ; un message à part (« {}
+  histoires masquées lues ») passerait par la traduction.
 - **Opérations calculées puis exécutées** : chaque opération (import,
   modification d'album, suppression) calculerait d'abord la liste des
   fichiers à écrire, renommer et supprimer, puis l'exécuterait. On en

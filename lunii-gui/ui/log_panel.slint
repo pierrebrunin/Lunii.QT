@@ -2,7 +2,7 @@
 // separate log window).
 
 import { Button, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
-import { LogLine, Theme, IconButton } from "common.slint";
+import { LogLine, Theme, IconButton, FocusFrame } from "common.slint";
 
 export component LogPanel inherits Rectangle {
     in property <[LogLine]> lines;
@@ -13,6 +13,18 @@ export component LogPanel inherits Rectangle {
     in property <string> file-path;
     // no dialog open over the panel
     in property <bool> enabled: true;
+    // a narrow window (text enlarged): shorter toolbar
+    in property <bool> narrow;
+    // line reached with the keyboard (-1: none)
+    property <int> cursor: -1;
+    changed lines => {
+        root.cursor = min(root.cursor, root.lines.length - 1);
+    }
+
+    function go(index: int) {
+        root.cursor = max(0, min(root.lines.length - 1, index));
+        list.ensure-row-visible(root.cursor, ScrollBehavior.instant);
+    }
 
     callback filter-changed();
     callback clear-clicked();
@@ -29,7 +41,7 @@ export component LogPanel inherits Rectangle {
 
         HorizontalLayout {
             spacing: 6px;
-            Text {
+            if !root.narrow: Text {
                 text: @tr("Log");
                 font-weight: 600;
                 vertical-alignment: center;
@@ -40,9 +52,10 @@ export component LogPanel inherits Rectangle {
                 model: [@tr("Everything"), @tr("Debug"), @tr("Information"), @tr("Warnings"), @tr("Errors")];
                 current-index <=> root.level-index;
                 selected => { root.filter-changed(); }
-                width: 120px;
+                width: root.narrow ? 100px : 120px;
             }
             LineEdit {
+                min-width: 60px;
                 text <=> root.filter;
                 placeholder-text: @tr("(Log filter text)");
                 accessible-label: @tr("Filter the log");
@@ -52,7 +65,12 @@ export component LogPanel inherits Rectangle {
             }
             Button { text: @tr("Copy"); enabled: root.enabled; clicked => { root.copy-clicked(); } }
             Button { text: @tr("Clear"); enabled: root.enabled; clicked => { root.clear-clicked(); } }
-            Button { text: @tr("Open log folder"); enabled: root.enabled; clicked => { root.open-folder-clicked(); } }
+            Button {
+                text: root.narrow ? @tr("Folder") : @tr("Open log folder");
+                accessible-label: @tr("Open log folder");
+                enabled: root.enabled;
+                clicked => { root.open-folder-clicked(); }
+            }
             IconButton {
                 icon: @image-url("../../res/remove.png");
                 icon-size: 18px;
@@ -69,13 +87,64 @@ export component LogPanel inherits Rectangle {
             border-color: Palette.border;
             background: Palette.alternate-background;
 
-            list := ListView {
-                for line in root.lines: Text {
-                    text: line.text;
-                    wrap: word-wrap;
-                    font-family: Theme.mono-font;
-                    font-size: 12px;
-                    color: line.level == 3 ? Theme.warning : (line.level == 2 ? Theme.caution : (line.level == 0 ? Theme.hidden-text : Palette.foreground));
+            // keyboard: the arrows, Page Up / Down, Home / End read the lines
+            scope := FocusScope {
+                enabled: root.enabled && root.lines.length > 0;
+                accessible-role: AccessibleRole.list;
+                accessible-label: @tr("Log messages");
+                accessible-item-count: root.lines.length;
+                accessible-delegate-focus: root.cursor;
+                key-pressed(event) => {
+                    if (event.modifiers.alt || event.modifiers.control) {
+                        return reject;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        root.go(root.cursor < 0 ? root.lines.length - 1 : root.cursor - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        root.go(root.cursor + 1);
+                        return accept;
+                    }
+                    if (event.text == Key.PageUp) {
+                        root.go(root.cursor - 10);
+                        return accept;
+                    }
+                    if (event.text == Key.PageDown) {
+                        root.go(root.cursor + 10);
+                        return accept;
+                    }
+                    if (event.text == Key.Home) {
+                        root.go(0);
+                        return accept;
+                    }
+                    if (event.text == Key.End) {
+                        root.go(root.lines.length - 1);
+                        return accept;
+                    }
+                    reject
+                }
+                list := ListView {
+                    accessible-role: none;
+                    for line[i] in root.lines: Rectangle {
+                        height: text.preferred-height;
+                        accessible-role: list-item;
+                        accessible-item-index: i;
+                        accessible-item-selectable: false;
+                        accessible-label: line.text + ", " + @tr("{} of {}", i + 1, root.lines.length);
+                        text := Text {
+                            accessible-role: none;
+                            width: parent.width;
+                            text: line.text;
+                            wrap: word-wrap;
+                            font-family: Theme.mono-font;
+                            font-size: 12px;
+                            color: line.level == 3 ? Theme.warning : (line.level == 2 ? Theme.caution : (line.level == 0 ? Theme.hidden-text : Palette.foreground));
+                        }
+                        if i == root.cursor && scope.has-focus: FocusFrame {
+                            border-radius: 2px;
+                        }
+                    }
                 }
             }
             if root.lines.length == 0: Text {

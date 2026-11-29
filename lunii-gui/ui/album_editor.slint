@@ -30,7 +30,7 @@ export component AlbumEditor inherits VerticalLayout {
 
     spacing: 4px;
 
-    // keyboard: the arrows choose the track (moved with the buttons below)
+    // keyboard: the arrows choose the track, Alt + arrows move it
     scope := FocusScope {
         vertical-stretch: 1;
         // a few tracks at least
@@ -52,8 +52,25 @@ export component AlbumEditor inherits VerticalLayout {
             }
         }
         key-pressed(event) => {
+            // Alt + arrows: the track moved (the album of a podcast too,
+            // without buttons); Delete: removed, as the buttons below
+            if (event.modifiers.alt && !event.modifiers.control && root.editable && root.interactive) {
+                if (event.text == Key.UpArrow && root.current > 0) {
+                    root.move(-1);
+                    return accept;
+                }
+                if (event.text == Key.DownArrow && root.current >= 0 && root.current < root.rows.length - 1) {
+                    root.move(1);
+                    return accept;
+                }
+            }
             if (event.modifiers.alt || event.modifiers.control) {
                 return reject;
+            }
+            if (event.text == Key.Delete && root.editable && !root.podcast && root.interactive
+                && root.current >= 0 && root.rows.length > 1) {
+                root.remove();
+                return accept;
             }
             if (event.text == Key.UpArrow) {
                 self.go(root.current < 0 ? 0 : root.current - 1);
@@ -169,7 +186,7 @@ export component AlbumEditor inherits VerticalLayout {
     }
     // in the narrow details panel: the track buttons, then those of the changes
     if root.editable && root.podcast: Text {
-        text: @tr("Podcast: drag the episodes to change their order. They are added and removed in the Podcasts view.");
+        text: @tr("Podcast: drag the episodes (or Alt+Up / Down) to change their order. They are added and removed in the Podcasts view.");
         wrap: word-wrap;
         font-size: 12px;
         color: Theme.hidden-text;

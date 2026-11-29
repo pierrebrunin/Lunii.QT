@@ -2,6 +2,8 @@
 //! (software renderer). Built with `--features screenshot`, run with
 //! `LUNII_SCREENSHOT=<output dir>` and `LUNII_DEVICES=<fake device>`. The
 //! configuration is a new temporary directory, unless `LUNII_CFG_DIR` is set.
+//! `LUNII_SHOT_SIZE=500x400`: another window size (the smallest one: the
+//! interface with its text enlarged).
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -190,7 +192,14 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
 
     let ui = MainWindow::new()?;
     let lang = crate::i18n::apply_language();
-    ui.window().set_size(PhysicalSize::new(1000, 650));
+    let (width, height) = std::env::var("LUNII_SHOT_SIZE")
+        .ok()
+        .and_then(|size| {
+            let (w, h) = size.split_once('x')?;
+            Some((w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or((1000, 650));
+    ui.window().set_size(PhysicalSize::new(width, height));
     let app = App::new(&ui);
     ui.show()?;
     app.start();

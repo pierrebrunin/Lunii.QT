@@ -107,7 +107,10 @@ export component PodcastsView inherits HorizontalLayout {
     property <length> row-height: 28px;
     property <length> col-duration: 70px;
     property <length> col-date: 90px;
-    property <length> col-device: 110px;
+    // a narrow window (text enlarged): the followed podcasts narrower, the
+    // state of the episodes by its check mark only (named for screen readers)
+    in property <bool> narrow;
+    property <length> col-device: root.narrow ? 26px : 110px;
 
     function sort-by(column: int) {
         if (root.sort-column == column) {
@@ -122,6 +125,19 @@ export component PodcastsView inherits HorizontalLayout {
         root.sort-changed();
     }
 
+    // a podcast unfollowed: its buttons gone, the keyboard focus on the list
+    // (on "+" once empty) rather than lost
+    property <bool> refocus: false;
+    changed followed => {
+        if (root.refocus) {
+            root.refocus = false;
+            if (root.followed.length > 0) {
+                followed-scope.focus();
+            } else {
+                add-button.focus();
+            }
+        }
+    }
     // a dialog closed: the keyboard focus back in the view
     changed enabled => {
         if (root.enabled) {
@@ -137,7 +153,7 @@ export component PodcastsView inherits HorizontalLayout {
 
     // ------------------------------------------------------------ followed
     VerticalLayout {
-        width: 230px;
+        width: root.narrow ? 150px : 230px;
         spacing: 6px;
         HorizontalLayout {
             spacing: 4px;
@@ -300,7 +316,10 @@ export component PodcastsView inherits HorizontalLayout {
                     Button {
                         text: @tr("Unfollow");
                         enabled: root.interactive && root.enabled;
-                        clicked => { root.unfollow(); }
+                        clicked => {
+                            root.refocus = true;
+                            root.unfollow();
+                        }
                     }
                 }
             }
@@ -531,7 +550,7 @@ export component PodcastsView inherits HorizontalLayout {
                                             }
                                         }
                                     }
-                                    Text {
+                                    if !root.narrow: Text {
                                         text: state;
                                         color: selected ? Theme.selection-text : row.remove ? Theme.warning : Theme.selection;
                                         font-size: 12px;
@@ -582,14 +601,17 @@ export component PodcastsView inherits HorizontalLayout {
                 vertical-alignment: center;
             }
             ComboBox {
+                // its longest choice elided in a narrow window
+                min-width: 90px;
+                horizontal-stretch: 1;
                 accessible-label: @tr("Import as:");
                 enabled: root.enabled;
                 model: [@tr("an album (a menu to choose the episode)"), @tr("one story per episode")];
                 current-index <=> root.mode;
                 selected => { root.mode-changed(); }
             }
-            Rectangle { horizontal-stretch: 1; }
-            Text {
+            Rectangle { horizontal-stretch: 0.01; }
+            if !root.narrow: Text {
                 text: root.count;
                 color: Theme.hidden-text;
                 vertical-alignment: center;

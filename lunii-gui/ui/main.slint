@@ -1,7 +1,7 @@
 // Main window.
 
 import { LineEdit, ProgressIndicator, Spinner, TextEdit, Palette, VerticalBox } from "std-widgets.slint";
-import { Action, Command, StoryRow, LogLine, DialogKind, Theme, IconButton, EjectButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
+import { Action, Command, StoryRow, LogLine, DialogKind, Theme, IconButton, FlatButton, EjectButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
 import { StoryTable } from "story_table.slint";
 import { ConfirmRemoveDialog, LoginDialog, NightModeDialog, AboutDialog, DeviceInfoDialog, AddPodcastDialog, UnfollowDialog } from "dialogs.slint";
 import { PodcastsView } from "podcasts.slint";
@@ -12,6 +12,8 @@ import { LogPanel } from "log_panel.slint";
 export { Action, Theme, StoryRow, LogLine, DialogKind, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult }
 
 component StatusText inherits Text {
+    // in the button of the status bar, named with them
+    accessible-role: none;
     color: Theme.status-text;
     vertical-alignment: center;
     font-size: 12px;
@@ -550,6 +552,8 @@ export component MainWindow inherits Window {
                     opacity: root.details-visible && root.details-dimmed ? 0.5 : 1;
                     if root.details-visible && root.has-picture: Image {
                         source: root.picture;
+                        // its title is the one of the story, read in the list
+                        accessible-role: none;
                         // smaller beside the tracks of an album
                         height: root.album-visible ? 120px : 200px;
                         image-fit: contain;
@@ -603,6 +607,7 @@ export component MainWindow inherits Window {
             }
             if root.view == 1: PodcastsView {
                 width: parent.width;
+                narrow: !root.wide;
                 height: parent.height;
                 followed: root.podcast-followed;
                 current <=> root.podcast-current;
@@ -710,6 +715,7 @@ export component MainWindow inherits Window {
                 filter <=> root.log-filter;
                 file-path: root.log-file-path;
                 enabled: !root.modal;
+                narrow: !root.wide;
                 filter-changed => { root.log-filter-changed(); }
                 clear-clicked => { root.log-clear(); }
                 copy-clicked => { root.log-copy(); }
@@ -735,10 +741,14 @@ export component MainWindow inherits Window {
                 font-size: 12px;
                 accessible-live-region: polite;
             }
-            if root.snu != "": Rectangle {
-                accessible-role: button;
-                accessible-label: @tr("Device information");
-                accessible-action-default => { root.device-info-clicked(); }
+            // click (Space / Enter once reached with Tab): device information
+            // dialog; its name gives what it shows
+            if root.snu != "": FlatButton {
+                label: @tr("Device information") + ", " + root.hw-version + ", " + @tr("Free :") + " " + root.free-space
+                    + (root.story-count != "" ? ", " + root.story-count : "");
+                enabled: !root.modal;
+                border-radius: 2px;
+                clicked => { root.device-info-clicked(); }
                 HorizontalLayout {
                     spacing: 8px;
                     StatusSeparator { }
@@ -753,26 +763,22 @@ export component MainWindow inherits Window {
                     if root.story-count != "": StatusSeparator { }
                     if root.story-count != "": StatusText { text: root.story-count; }
                 }
-                // click: device information dialog
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.device-info-clicked(); }
-                }
             }
             StatusSeparator { }
             // log panel toggle, with a mark for warnings (dot) / errors ("!")
             // not seen yet
-            Rectangle {
+            FlatButton {
                 width: 20px;
-                accessible-role: button;
-                accessible-label: root.log-alert >= 3 ? @tr("Show Log (new errors)")
+                border-radius: 2px;
+                label: root.log-alert >= 3 ? @tr("Show Log (new errors)")
                     : root.log-alert >= 2 ? @tr("Show Log (new warnings)") : @tr("Show Log");
-                accessible-action-default => { root.action(Action.show-log); }
+                enabled: !root.modal;
+                clicked => { root.action(Action.show-log); }
                 Image {
                     source: @image-url("../../res/debug_log.png");
                     width: 16px;
                     height: 16px;
-                    opacity: root.log-visible || log-toggle.has-hover ? 1 : 0.6;
+                    opacity: root.log-visible ? 1 : 0.6;
                     accessible-role: none;
                 }
                 if root.log-alert == 2: Rectangle {
@@ -799,10 +805,6 @@ export component MainWindow inherits Window {
                         vertical-alignment: center;
                         accessible-role: none;
                     }
-                }
-                log-toggle := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.action(Action.show-log); }
                 }
             }
         }

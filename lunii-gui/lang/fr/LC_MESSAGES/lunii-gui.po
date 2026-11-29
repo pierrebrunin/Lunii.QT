@@ -10,7 +10,7 @@ msgid "Debug Log"
 msgstr "Journal de debug"
 
 msgid "(Log filter text)"
-msgstr "(texte pour filter le log)"
+msgstr "(texte pour filtrer le journal)"
 
 msgid "Try \"error\" or \"fail\"."
 msgstr "Essayer \"erreur\" ou \"echec\"."
@@ -395,8 +395,8 @@ msgstr "Mode nuit"
 msgid "Device"
 msgstr "Appareil"
 
-msgid "Podcast: drag the episodes to change their order. They are added and removed in the Podcasts view."
-msgstr "Podcast : glissez les épisodes pour changer leur ordre. Ils s'ajoutent et se suppriment dans l'onglet Podcasts."
+msgid "Podcast: drag the episodes (or Alt+Up / Down) to change their order. They are added and removed in the Podcasts view."
+msgstr "Podcast : glissez les épisodes (ou Alt+Haut / Bas) pour changer leur ordre. Ils s'ajoutent et se suppriment dans l'onglet Podcasts."
 
 msgid "Refresh connected devices"
 msgstr "Rafraichir les appareils"
@@ -1438,3 +1438,12 @@ msgstr "Échap"
 
 msgid "{} of {}"
 msgstr "{} sur {}"
+
+msgid "Log messages"
+msgstr "Messages du journal"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "{}: {}"
+msgstr "{} : {}"

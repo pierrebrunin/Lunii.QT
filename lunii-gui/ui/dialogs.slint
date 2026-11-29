@@ -37,9 +37,11 @@ export component Overlay inherits Rectangle {
             reject
         }
 
+        // within the window, however small (text enlarged): its content
+        // scrolled when too high
         Rectangle {
-            width: root.panel-width;
-            height: min(panel-layout.preferred-height, root.height - 40px);
+            width: min(root.panel-width, root.width - 16px);
+            height: min(41px + body.preferred-height, root.height - 16px);
             background: Palette.background;
             border-radius: 8px;
             border-width: 1px;
@@ -48,7 +50,7 @@ export component Overlay inherits Rectangle {
             drop-shadow-color: #000c;
             clip: true;
 
-            panel-layout := VerticalLayout {
+            VerticalLayout {
                 Rectangle {
                     height: 40px;
                     background: Palette.alternate-background;
@@ -92,10 +94,16 @@ export component Overlay inherits Rectangle {
                     height: 1px;
                     background: Palette.border;
                 }
-                VerticalLayout {
-                    padding: 14px;
-                    spacing: 10px;
-                    @children
+                ScrollView {
+                    vertical-stretch: 1;
+                    horizontal-scrollbar-policy: always-off;
+                    content-width: self.visible-width;
+                    body := VerticalLayout {
+                        width: parent.width;
+                        padding: 14px;
+                        spacing: 10px;
+                        @children
+                    }
                 }
             }
         }
@@ -187,12 +195,19 @@ component NmOption inherits VerticalLayout {
     in-out property <bool> checked;
     spacing: 2px;
 
-    CheckBox {
+    public function focus-check() {
+        check.focus();
+    }
+
+    check := CheckBox {
         text: root.label;
         enabled: root.enabled;
         checked <=> root.checked;
+        // the explanation below, read with the check box
+        accessible-description: root.description;
     }
     if root.description != "": Text {
+        accessible-role: none;
         text: root.description;
         wrap: word-wrap;
         font-size: 12px;
@@ -211,7 +226,7 @@ export component NightModeDialog inherits Overlay {
 
     title: @tr("Night mode settings");
     panel-width: 520px;
-    init => { self.focus-panel(); }
+    init => { first-option.focus-check(); }
 
     HorizontalLayout {
         spacing: 14px;
@@ -238,7 +253,7 @@ export component NightModeDialog inherits Overlay {
         }
     }
 
-    NmOption {
+    first-option := NmOption {
         label: @tr("Night mode");
         checked <=> root.nm-enabled;
     }
@@ -353,19 +368,27 @@ export component DeviceInfoDialog inherits Overlay {
 
     VerticalLayout {
         spacing: 6px;
-        for row in root.rows: HorizontalLayout {
-            spacing: 16px;
-            Text {
-                text: row.label;
-                width: 150px;
-                font-weight: 700;
-                horizontal-alignment: right;
-            }
-            Text {
-                text: row.value;
-                // fixed width: the height of the wrapped lines (long path) is right
-                width: root.panel-width - 150px - 16px - 2 * 14px;
-                wrap: word-wrap;
+        // a line read as a whole by screen readers ("Model: Lunii v2")
+        for row in root.rows: Rectangle {
+            accessible-role: text;
+            accessible-label: @tr("{}: {}", row.label, row.value);
+            HorizontalLayout {
+                spacing: 16px;
+                Text {
+                    accessible-role: none;
+                    text: row.label;
+                    width: 150px;
+                    font-weight: 700;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    accessible-role: none;
+                    text: row.value;
+                    // fixed width: the height of the wrapped lines (long
+                    // path) is right; the panel narrower in a small window
+                    width: min(root.panel-width, root.width - 16px) - 150px - 16px - 2 * 14px;
+                    wrap: word-wrap;
+                }
             }
         }
     }

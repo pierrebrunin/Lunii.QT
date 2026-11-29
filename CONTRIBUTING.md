@@ -247,6 +247,9 @@ L'interface vise le RGAA (appliqué à une application de bureau) :
 - **Dialogues** : le focus y entre à l'ouverture (`focus-panel()` ou un
   champ), sur Annuler avant une suppression ; il revient à la liste à la
   fermeture.
+- **Texte agrandi** : à la plus petite taille de fenêtre (`LUNII_SHOT_SIZE=500x400`),
+  tout reste visible et atteignable : les dialogues défilent, la vue Podcasts
+  et le journal se resserrent (`narrow`).
 - **Menus** : ceux de Slint ne sont pas lus par les lecteurs d'écran. Une
   entrée de menu a donc aussi sa ligne dans `commands` (`ui/main.slint`),
   la palette ouverte par `F10` ou la touche Menu (`ui/commands.slint`), avec
@@ -438,6 +441,7 @@ La langue suit le système (français ou anglais) ; `LUNII_LANG=en` ou
 | `LUNII_SCREENSHOT=<dossier>` | (feature `screenshot`) rend les écrans en PNG sans affichage, puis quitte |
 | `LUNII_SHOT_FEED=<flux.xml>` | (captures) ajoute la vue Podcasts, avec ce flux RSS local suivi |
 | `LUNII_SHOT_SEARCH=<mots ou adresse>` | (captures, avec `LUNII_SHOT_FEED`) ajoute la fenêtre d'ajout d'un podcast : vraie recherche (réseau), premier résultat vérifié puis suivi |
+| `LUNII_SHOT_SIZE=<l>x<h>` | (captures) autre taille de fenêtre que 1000x650 ; `500x400`, la plus petite, montre l'interface au texte agrandi |
 | `LUNII_SHOT_IMPORT=<a>:<b>` | (captures) importe ces archives ou dossiers par l'interface ; si le dernier est un album, capture aussi ses pistes et son dialogue de modification (qui est appliquée) |
 
 `tools/fake-lunii.sh [--no-run] [dossier]` crée une fausse Lunii v2 avec des
