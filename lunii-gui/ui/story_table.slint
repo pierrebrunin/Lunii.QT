@@ -72,7 +72,7 @@ export component StoryTable inherits Rectangle {
         accessible-role: AccessibleRole.list;
         accessible-label: @tr("Stories");
         accessible-item-count: root.rows.length;
-        accessible-delegate-focus: max(0, root.current-row);
+        accessible-delegate-focus: root.current-row;
         key-pressed(event) => {
             if (event.modifiers.alt || (event.modifiers.control && event.text != "a")) {
                 return reject;

@@ -10,6 +10,8 @@ import { Link, Theme, InfoRow, PodcastResult, FocusFrame } from "common.slint";
 /// `focus-panel`, called by the dialogs focusing nothing else).
 export component Overlay inherits Rectangle {
     in property <string> title;
+    // read by screen readers once the dialog opened (its question...)
+    in property <string> description;
     in property <length> panel-width: 420px;
     callback close();
 
@@ -21,6 +23,12 @@ export component Overlay inherits Rectangle {
     TouchArea { }   // swallow clicks
 
     panel-scope := FocusScope {
+        // focused by `focus-panel` only, not a Tab stop of its own
+        focus-on-tab-navigation: false;
+        // for screen readers: the dialog, its title and its description
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        accessible-description: root.description;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
                 root.close();
@@ -99,6 +107,7 @@ export component ConfirmRemoveDialog inherits Overlay {
     callback accepted();
 
     title: @tr("Delete stories");
+    description: root.message;
     // Enter: nothing removed
     init => { cancel.focus(); }
 
@@ -121,6 +130,7 @@ export component UnfollowDialog inherits Overlay {
     callback accepted(remove: bool);
 
     title: @tr("Unfollow the podcast");
+    description: root.message;
     // three buttons on one line, their French labels the longest
     panel-width: 520px;
     init => { cancel.focus(); }
@@ -411,7 +421,7 @@ export component AddPodcastDialog inherits Overlay {
     panel-width: 560px;
     init => { query-edit.focus(); }
 
-    // result highlighted with the keyboard (Enter chooses it)
+    // result highlighted with the keyboard (Enter chooses it, then follows it)
     property <int> cursor: -1;
     changed results => { root.cursor = -1; }
 
@@ -458,13 +468,13 @@ export component AddPodcastDialog inherits Overlay {
         accessible-role: AccessibleRole.list;
         accessible-label: @tr("Podcasts found");
         accessible-item-count: root.results.length;
-        accessible-delegate-focus: max(0, root.cursor >= 0 ? root.cursor : root.selected);
+        accessible-delegate-focus: root.cursor >= 0 ? root.cursor : root.selected;
         function go(index: int) {
             root.cursor = max(0, min(root.results.length - 1, index));
-            if (root.cursor * 54px < -results-list.viewport-y) {
-                results-list.viewport-y = -root.cursor * 54px;
-            } else if ((root.cursor + 1) * 54px > -results-list.viewport-y + results-list.visible-height) {
-                results-list.viewport-y = -((root.cursor + 1) * 54px - results-list.visible-height);
+            if (root.cursor * 54px < -results-list.content-y) {
+                results-list.content-y = -root.cursor * 54px;
+            } else if ((root.cursor + 1) * 54px > -results-list.content-y + results-list.visible-height) {
+                results-list.content-y = -((root.cursor + 1) * 54px - results-list.visible-height);
             }
         }
         key-pressed(event) => {
@@ -483,6 +493,11 @@ export component AddPodcastDialog inherits Overlay {
             }
             if (event.text == Key.End) {
                 self.go(root.results.length - 1);
+                return accept;
+            }
+            // Enter on the chosen podcast, once checked: followed
+            if (event.text == Key.Return && from == root.selected && root.can-follow && !root.working) {
+                root.follow();
                 return accept;
             }
             if ((event.text == Key.Return || event.text == " ") && from >= 0) {

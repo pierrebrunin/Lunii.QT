@@ -5,7 +5,8 @@ import { Button, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint
 import { Theme, EpisodeRow, FollowedRow, FocusFrame, Link, CheckMark } from "common.slint";
 
 // Column header: a click (Space / Enter once reached with Tab) sorts by it,
-// again reverses the order.
+// again reverses the order. Down arrow: `down` (back to the list); the other
+// moves keys do nothing (the list around would follow them unseen).
 component SortHeader inherits Rectangle {
     in property <string> text;
     in property <TextHorizontalAlignment> horizontal-alignment: left;
@@ -13,6 +14,7 @@ component SortHeader inherits Rectangle {
     in property <bool> ascending;
     in property <bool> enabled: true;
     callback clicked();
+    callback down();
     accessible-role: button;
     accessible-label: root.text + (root.sorted ? ", " + (root.ascending ? @tr("sorted ascending") : @tr("sorted descending")) : "");
     accessible-action-default => { root.clicked(); }
@@ -28,6 +30,14 @@ component SortHeader inherits Rectangle {
         key-pressed(event) => {
             if (event.text == " " || event.text == Key.Return) {
                 root.clicked();
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.down();
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.PageUp || event.text == Key.PageDown
+                || event.text == Key.Home || event.text == Key.End) {
                 return accept;
             }
             reject
@@ -112,6 +122,17 @@ export component PodcastsView inherits HorizontalLayout {
         root.sort-changed();
     }
 
+    // a dialog closed: the keyboard focus back in the view
+    changed enabled => {
+        if (root.enabled) {
+            if (root.followed.length > 0) {
+                followed-scope.focus();
+            } else {
+                add-button.focus();
+            }
+        }
+    }
+
     spacing: 8px;
 
     // ------------------------------------------------------------ followed
@@ -126,7 +147,7 @@ export component PodcastsView inherits HorizontalLayout {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
-            Button {
+            add-button := Button {
                 text: "+";
                 accessible-label: @tr("Add a podcast");
                 width: 36px;
@@ -153,7 +174,7 @@ export component PodcastsView inherits HorizontalLayout {
                 accessible-role: AccessibleRole.list;
                 accessible-label: @tr("Followed podcasts");
                 accessible-item-count: root.followed.length;
-                accessible-delegate-focus: max(0, root.current);
+                accessible-delegate-focus: root.current;
                 function go(index: int) {
                     let i = max(0, min(root.followed.length - 1, index));
                     if (i != root.current) {
@@ -332,7 +353,7 @@ export component PodcastsView inherits HorizontalLayout {
                 accessible-role: AccessibleRole.list;
                 accessible-label: @tr("Episodes");
                 accessible-item-count: root.rows.length;
-                accessible-delegate-focus: max(0, root.selected-row);
+                accessible-delegate-focus: root.selected-row;
                 function go(row: int) {
                     root.selected-row = max(0, min(root.rows.length - 1, row));
                     self.reveal();
@@ -409,6 +430,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(3); }
+                                down => { scope.focus(); }
                             }
                             SortHeader {
                                 text: @tr("Title");
@@ -417,6 +439,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(0); }
+                                down => { scope.focus(); }
                             }
                             SortHeader {
                                 text: @tr("Duration");
@@ -426,6 +449,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(1); }
+                                down => { scope.focus(); }
                             }
                             SortHeader {
                                 text: @tr("Published");
@@ -435,6 +459,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 enabled: root.enabled;
                                 ascending: root.sort-ascending;
                                 clicked => { root.sort-by(2); }
+                                down => { scope.focus(); }
                             }
                         }
                         Rectangle { y: parent.height - 1px; height: 1px; background: Palette.border; }

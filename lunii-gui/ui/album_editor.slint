@@ -39,16 +39,16 @@ export component AlbumEditor inherits VerticalLayout {
         accessible-role: AccessibleRole.list;
         accessible-label: @tr("Tracks of the album");
         accessible-item-count: root.rows.length;
-        accessible-delegate-focus: max(0, root.current);
+        accessible-delegate-focus: root.current;
         function go(index: int) {
             if (!root.editable || root.rows.length == 0) {
                 return;
             }
             root.current = max(0, min(root.rows.length - 1, index));
-            if (root.current * root.row-height < -list.viewport-y) {
-                list.viewport-y = -root.current * root.row-height;
-            } else if ((root.current + 1) * root.row-height > -list.viewport-y + list.visible-height) {
-                list.viewport-y = -((root.current + 1) * root.row-height - list.visible-height);
+            if (root.current * root.row-height < -list.content-y) {
+                list.content-y = -root.current * root.row-height;
+            } else if ((root.current + 1) * root.row-height > -list.content-y + list.visible-height) {
+                list.content-y = -((root.current + 1) * root.row-height - list.visible-height);
             }
         }
         key-pressed(event) => {
