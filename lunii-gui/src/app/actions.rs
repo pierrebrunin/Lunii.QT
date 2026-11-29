@@ -330,10 +330,8 @@ impl App {
         if !self.is_current(ticket) {
             return;
         }
-        let ui = self.ui();
         match result {
             Ok(config) => {
-                ui.set_nm_active(config[LUNII_CFGPOS_NM_ENABLED] == 1);
                 if let Some(d) = self.state.borrow_mut().devices.info.as_mut() {
                     d.config = Some(config);
                 }

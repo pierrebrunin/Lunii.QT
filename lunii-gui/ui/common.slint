@@ -154,6 +154,37 @@ export component IconButton inherits Rectangle {
     }
 }
 
+/// Flat button ejecting the storyteller (drawn: follows the light / dark
+/// theme).
+export component EjectButton inherits Rectangle {
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    background: area.has-hover && root.enabled ? #8882 : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: @tr("Eject");
+    accessible-action-default => { root.clicked(); }
+
+    Path {
+        width: 20px;
+        height: 20px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: Palette.foreground;
+        commands: "M 12 4 L 21 14 L 3 14 Z M 3 17 L 21 17 L 21 20 L 3 20 Z";
+    }
+
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 /// Clickable text link.
 export component Link inherits Text {
     callback clicked();

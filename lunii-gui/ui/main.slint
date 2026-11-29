@@ -1,7 +1,7 @@
 // Main window.
 
 import { LineEdit, ProgressIndicator, Spinner, TextEdit, Palette, VerticalBox } from "std-widgets.slint";
-import { Action, StoryRow, LogLine, DialogKind, Theme, IconButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
+import { Action, StoryRow, LogLine, DialogKind, Theme, IconButton, EjectButton, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, ViewSwitch } from "common.slint";
 import { StoryTable } from "story_table.slint";
 import { ConfirmRemoveDialog, LoginDialog, NightModeDialog, AboutDialog, DeviceInfoDialog, AddPodcastDialog, UnfollowDialog } from "dialogs.slint";
 import { PodcastsView } from "podcasts.slint";
@@ -34,7 +34,6 @@ export component MainWindow inherits Window {
 
     // night mode button
     in property <bool> nm-available;
-    in property <bool> nm-active;
 
     // filter
     in-out property <string> filter;
@@ -300,6 +299,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem { title: @tr("Refresh connected devices"); shortcut: @keys(F5); enabled: root.idle && !root.scanning; activated => { root.action(Action.refresh-devices); } }
             MenuItem { title: @tr("Device information"); enabled: root.device-ready && !root.modal; activated => { root.action(Action.device-info); } }
+            if root.nm-available: MenuItem { title: @tr("Night mode settings"); enabled: root.device-ready && !root.busy && !root.modal; activated => { root.action(Action.night-mode-settings); } }
             MenuItem { title: @tr("Eject"); shortcut: @keys(Control + E); enabled: root.story-actions; activated => { root.action(Action.eject); } }
             MenuItem { title: @tr("Get FW Update"); enabled: root.story-actions; activated => { root.action(Action.get-firmware); } }
             MenuSeparator { }
@@ -370,14 +370,11 @@ export component MainWindow inherits Window {
                     height: 22px;
                 }
             }
-            if root.nm-available: IconButton {
-                icon: root.nm-active ? @image-url("../../res/mode_night.png") : @image-url("../../res/mode_day.png");
-                icon-size: 22px;
-                icon-width: 47px;
-                enabled: !root.busy;
-                clicked => { root.action(Action.night-mode-settings); }
+            if root.device-ready: EjectButton {
+                enabled: root.story-actions;
+                clicked => { root.action(Action.eject); }
             }
-            if root.nm-available: Rectangle { min-width: 8px; max-width: 40px; horizontal-stretch: 0.2; }
+            if root.device-ready: Rectangle { min-width: 8px; max-width: 40px; horizontal-stretch: 0.2; }
             VerticalLayout {
                 alignment: center;
                 ViewSwitch {

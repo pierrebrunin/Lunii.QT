@@ -88,8 +88,8 @@ Forget about all previous .md and firmware recommendations.
    (just get it with Menu About/Update to v2.X.X)  
    **File / Refresh official DB** updates the list of stories and related information from the official Lunii Store. Use it when some official stories are not recognized.
 2. The **Stories** and **Podcasts** views.  
-   The connected Lunii/Flam is chosen in the **Device** menu, which also runs the detection again (Refresh connected devices). A storyteller plugged in while the application is running is detected by itself, and opened if none is; unplugged, it is removed. Its location and technical details are in File / Device information, or a click on the status bar. Device / Eject (`Ctrl+E`) unmounts it safely before unplugging it.
-3. Configuring **Night mode** ([here](#night-mode)), shown only when the connected Lunii supports it (not on Flam)
+   The connected Lunii/Flam is chosen in the **Device** menu, which also runs the detection again (Refresh connected devices). A storyteller plugged in while the application is running is detected by itself, and opened if none is; unplugged, it is removed. Its location and technical details are in File / Device information, or a click on the status bar. The **Night mode** settings ([here](#night-mode)) are in Device / Night mode settings, on a Lunii that supports it (not on Flam).
+3. The **Eject** button (also Device / Eject, `Ctrl+E`) unmounts the Lunii/Flam safely: it can then be unplugged.
 4. The **list of your stories** with their duration. The **View** menu also shows their size, night mode (NM), Database (DB) origin and UUID, hidden by default.  
    The UUID: This unique identifier allows you to associate stories with their folder on the Lunii, thanks to the last eight characters that make up the name of the folder associated with that story.
 

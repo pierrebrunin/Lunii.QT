@@ -412,7 +412,6 @@ impl App {
         ui.set_device_ready(false);
         ui.set_list_placeholder("".into());
         ui.set_nm_available(false);
-        ui.set_nm_active(false);
         self.rebuild_rows();
         // its followed podcasts with it
         self.podcasts_refresh_device();
@@ -677,10 +676,6 @@ impl App {
         let missing_keys = info.version == DeviceVersion::LuniiV3 && !info.can_import;
         let sizes_unknown = stories.iter().any(|s| s.size.is_none());
         let nm_supported = info.config.is_some();
-        let nm_active = info
-            .config
-            .as_ref()
-            .is_some_and(|c| c[LUNII_CFGPOS_NM_ENABLED] == 1);
 
         {
             let mut st = self.state.borrow_mut();
@@ -692,7 +687,6 @@ impl App {
 
         ui.set_device_icon(if is_flam { flam_icon() } else { lunii_icon() });
         ui.set_nm_available(nm_supported);
-        ui.set_nm_active(nm_active);
         ui.set_device_ready(true);
         ui.set_list_placeholder(
             tr("Drop your story archives here, or use Stories / Import").into(),

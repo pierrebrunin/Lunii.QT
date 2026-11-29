@@ -27,8 +27,8 @@ hidden_top, hidden_bottom = row_top(VISIBLE) - 1, row_top(VISIBLE + HIDDEN) - 1
 # (frame, number position), in the order of the README legend
 FRAMES = [
     ((4, 5, 334, 32), (341, 8)),  # 1 menu bar
-    ((104, 43, 268, 81), (274, 51)),  # 2 Stories / Podcasts views
-    ((5, 45, 62, 78), (68, 51)),  # 3 night mode
+    ((80, 43, 240, 81), (246, 51)),  # 2 Stories / Podcasts views
+    ((5, 45, 38, 78), (44, 51)),  # 3 eject button
     ((5, 84, 656, 619), (631, 594)),  # 4 story list
     ((444, 88, 490, hidden_bottom), (495, 92)),  # 5 night mode column
     ((7, hidden_top, 650, hidden_bottom), (631, hidden_bottom + 9)),  # 6 hidden stories
