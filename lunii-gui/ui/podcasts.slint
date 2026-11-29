@@ -111,6 +111,18 @@ export component PodcastsView inherits HorizontalLayout {
     // state of the episodes by its check mark only (named for screen readers)
     in property <bool> narrow;
     property <length> col-device: root.narrow ? 26px : 110px;
+    // share of the view width taken by the followed podcasts, chosen by
+    // dragging their edge (saved in the settings), as the details panel of
+    // the stories: it follows the window, the episodes keeping 420 px
+    in-out property <float> followed-ratio: 0.25;
+    property <float> followed-default-ratio: 0.25;
+    property <length> followed-min-width: 150px;
+    property <length> followed-max-width: max(root.followed-min-width, root.width - 420px);
+    property <length> followed-shown-width: root.narrow ? root.followed-min-width
+        : clamp(root.width * root.followed-ratio, root.followed-min-width, root.followed-max-width);
+    // their edge released (or double-clicked: the default share): the share
+    // is saved
+    callback followed-ratio-changed();
 
     function sort-by(column: int) {
         if (root.sort-column == column) {
@@ -149,11 +161,11 @@ export component PodcastsView inherits HorizontalLayout {
         }
     }
 
-    spacing: 8px;
+    spacing: 2px;
 
     // ------------------------------------------------------------ followed
     VerticalLayout {
-        width: root.narrow ? 150px : 230px;
+        width: root.followed-shown-width;
         spacing: 6px;
         HorizontalLayout {
             spacing: 4px;
@@ -262,6 +274,33 @@ export component PodcastsView inherits HorizontalLayout {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // drag handle resizing the followed podcasts
+    if !root.narrow: Rectangle {
+        width: 6px;
+        Rectangle {
+            width: 2px;
+            height: 40px;
+            border-radius: 1px;
+            background: followed-handle.has-hover || followed-handle.pressed ? Palette.foreground : Palette.border;
+        }
+        followed-handle := TouchArea {
+            mouse-cursor: ew-resize;
+            moved => {
+                root.followed-ratio = clamp(root.followed-shown-width + (self.mouse-x - self.pressed-x), root.followed-min-width, root.followed-max-width) / root.width;
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.up {
+                    root.followed-ratio-changed();
+                }
+            }
+            // the default share back
+            double-clicked => {
+                root.followed-ratio = root.followed-default-ratio;
+                root.followed-ratio-changed();
             }
         }
     }

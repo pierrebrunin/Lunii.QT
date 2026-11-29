@@ -206,8 +206,12 @@ impl App {
         ui.set_show_db(lunii_core::settings::get_bool("show_db"));
         ui.set_show_nm(lunii_core::settings::get_bool("show_nm"));
         ui.set_show_uuid(lunii_core::settings::get_bool("show_uuid"));
-        if let Some(width) = lunii_core::settings::get_number("details_width") {
-            ui.set_details_width(width as f32);
+        // a share of the window width (`details_width`, in pixels, ignored)
+        if let Some(ratio) = lunii_core::settings::get_number("details_ratio") {
+            ui.set_details_ratio(ratio as f32);
+        }
+        if let Some(ratio) = lunii_core::settings::get_number("podcast_followed_ratio") {
+            ui.set_podcast_followed_ratio(ratio as f32);
         }
         ui.global::<Theme>().set_mono_font(
             if cfg!(windows) {
@@ -280,9 +284,16 @@ impl App {
                 .and_then(|ui| ui.get_commands().iter().position(|c| c.section == section))
                 .unwrap_or(0) as i32
         });
-        on!(on_details_width_changed, |app| {
-            let width = app.ui().get_details_width();
-            if let Err(e) = lunii_core::settings::set_number("details_width", width.into()) {
+        on!(on_details_ratio_changed, |app| {
+            let ratio = app.ui().get_details_ratio();
+            if let Err(e) = lunii_core::settings::set_number("details_ratio", ratio.into()) {
+                app.log(Level::Warn, &format!("{e:#}"));
+            }
+        });
+        on!(on_podcast_followed_ratio_changed, |app| {
+            let ratio = app.ui().get_podcast_followed_ratio();
+            if let Err(e) = lunii_core::settings::set_number("podcast_followed_ratio", ratio.into())
+            {
                 app.log(Level::Warn, &format!("{e:#}"));
             }
         });

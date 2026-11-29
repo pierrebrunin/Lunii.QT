@@ -71,21 +71,45 @@ export component MainWindow inherits Window {
     // room for the panel beside the list: updated by a handler (a binding to
     // the window width would be a layout binding loop)
     property <bool> wide: true;
-    // width chosen by dragging the panel edge (saved in the settings), shown
-    // narrower when the list would not have enough room
-    in-out property <length> details-width: 330px;
-    property <length> details-min-width: 240px;
+    // share of the window width taken by the panel, chosen by dragging its
+    // edge (saved in the settings): it follows the window when resized,
+    // within its bounds, the list keeping 420 px
+    in-out property <float> details-ratio: 0.45;
+    property <float> details-default-ratio: 0.45;
+    property <length> details-min-width: 280px;
     property <length> details-max-width: max(root.details-min-width, root.width - 420px);
-    property <length> details-shown-width: 330px;
+    property <length> details-shown-width: 450px;
+    function update-details-width() {
+        root.details-shown-width = clamp(root.width * root.details-ratio, root.details-min-width, root.details-max-width);
+    }
     changed width => {
         root.wide = root.width >= 760px;
-        root.details-shown-width = clamp(root.details-width, root.details-min-width, root.details-max-width);
+        root.update-details-width();
     }
-    changed details-width => {
-        root.details-shown-width = clamp(root.details-width, root.details-min-width, root.details-max-width);
+    changed details-ratio => {
+        root.update-details-width();
     }
-    // the panel edge released: the width is saved
-    callback details-width-changed();
+    // picture of the story, as high as the panel width allows; the same for
+    // an album unless the window is too low for its tracks and buttons below
+    property <length> details-picture-height: min(360px, root.details-shown-width * 2 / 3,
+        root.album-visible ? root.album-picture-max : 360px);
+    // room for the picture of an album: updated by a handler (a binding to
+    // the window height would be a layout binding loop)
+    property <length> album-picture-room: max(120px, root.height - 450px);
+    property <length> album-picture-max: 160px;
+    changed album-picture-room => {
+        root.album-picture-max = root.album-picture-room;
+    }
+    // a window opened at its size: no change, the room taken once
+    init => {
+        root.album-picture-max = root.album-picture-room;
+    }
+    // the panel edge released (or double-clicked: the default share): the
+    // share is saved
+    callback details-ratio-changed();
+    // share of the followed podcasts, as the details panel
+    in-out property <float> podcast-followed-ratio: 0.25;
+    callback podcast-followed-ratio-changed();
     in property <image> picture;
     in property <bool> has-picture;
     in property <string> description;
@@ -148,7 +172,7 @@ export component MainWindow inherits Window {
     // once there is
     // the track list of an album in the details panel needs more than the
     // story list alone
-    property <length> details-height: root.view == 0 && root.details-visible && root.album-visible ? 120px : 0px;
+    property <length> details-height: root.view == 0 && root.details-visible && root.album-visible ? root.details-picture-height : 0px;
     // progress bars of a running task
     property <length> progress-height: root.total-visible || root.story-visible ? 40px : 0px;
     // smallest panel: its toolbar, two lines and the log file path
@@ -585,12 +609,16 @@ export component MainWindow inherits Window {
                         details-handle := TouchArea {
                             mouse-cursor: ew-resize;
                             moved => {
-                                root.details-width = clamp(root.details-shown-width - (self.mouse-x - self.pressed-x), root.details-min-width, root.details-max-width);
+                                root.details-ratio = clamp(root.details-shown-width - (self.mouse-x - self.pressed-x), root.details-min-width, root.details-max-width) / root.width;
                             }
                             pointer-event(event) => {
                                 if event.kind == PointerEventKind.up {
-                                    root.details-width-changed();
+                                    root.details-ratio-changed();
                                 }
+                            }
+                            double-clicked => {
+                                root.details-ratio = root.details-default-ratio;
+                                root.details-ratio-changed();
                             }
                         }
                     }
@@ -602,8 +630,7 @@ export component MainWindow inherits Window {
                             source: root.picture;
                             // its title is the one of the story, read in the list
                             accessible-role: none;
-                            // smaller beside the tracks of an album
-                            height: root.album-visible ? 120px : 200px;
+                            height: root.details-picture-height;
                             image-fit: contain;
                         }
                         if root.details-visible && !root.album-visible: TextEdit {
@@ -657,6 +684,8 @@ export component MainWindow inherits Window {
                     width: parent.width;
                     narrow: !root.wide;
                     height: parent.height;
+                    followed-ratio <=> root.podcast-followed-ratio;
+                    followed-ratio-changed => { root.podcast-followed-ratio-changed(); }
                     followed: root.podcast-followed;
                     current <=> root.podcast-current;
                     header: root.podcast-header;

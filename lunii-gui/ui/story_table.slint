@@ -43,7 +43,7 @@ export component StoryTable inherits Rectangle {
     property <length> row-height: 26px;
     property <length> col-flag: 30px;
     property <length> col-uuid: 300px;
-    property <length> col-size: 80px;
+    property <length> col-size: 90px;
     property <length> col-duration: 70px;
 
     border-width: 1px;
@@ -154,7 +154,7 @@ export component StoryTable inherits Rectangle {
                     padding-left: 6px;
                     // the scrollbar
                     padding-right: 14px;
-                    spacing: 4px;
+                    spacing: 6px;
                     HeaderCell { text: @tr("Story Name"); horizontal-stretch: 1; }
                     if root.show-nm: HeaderCell { text: @tr("NM"); width: root.col-flag; horizontal-alignment: center; }
                     if root.show-db: HeaderCell { text: @tr("DB"); width: root.col-flag; horizontal-alignment: center; }
@@ -195,7 +195,7 @@ export component StoryTable inherits Rectangle {
                         padding-left: 6px;
                         // the scrollbar
                         padding-right: 14px;
-                        spacing: 4px;
+                        spacing: 6px;
                         Text {
                             accessible-role: none;
                             text: row.name;

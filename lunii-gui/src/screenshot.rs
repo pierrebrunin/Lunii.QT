@@ -222,8 +222,12 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
     render(0, &shot("02-details"));
 
     // panel edge dragged 150 px to the left: a wider panel
-    let width = ui.get_details_width();
-    drag(&ui, (659.0, 350.0), (509.0, 350.0));
+    let ratio = ui.get_details_ratio();
+    // the handle: left of the panel (as `details-shown-width` in main.slint)
+    let window = ui.window().size().to_logical(ui.window().scale_factor());
+    let panel = (window.width * ratio).clamp(280.0, (window.width - 420.0).max(280.0));
+    let x = window.width - 6.0 - panel - 3.0;
+    drag(&ui, (x, 350.0), (x - 150.0, 350.0));
     pump(&queue, 100);
     render(0, &shot("02-details-wide"));
     // album of a podcast: its first episode dragged after the second one
@@ -234,7 +238,7 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
         render(0, &shot("02-podcast-album-moved"));
         ui.invoke_album_revert();
     }
-    ui.set_details_width(width);
+    ui.set_details_ratio(ratio);
 
     app.row_pointer(2, true, false, false);
     pump(&queue, 200);
@@ -399,6 +403,22 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
         press_key(&ui, slint::platform::Key::End);
         pump(&queue, 300);
         render(0, &shot("14-podcast-keyboard-end"));
+        // edge of the followed podcasts dragged 100 px to the right
+        let ratio = ui.get_podcast_followed_ratio();
+        // the handle: right of the followed podcasts (as
+        // `followed-shown-width` in podcasts.slint), in the view padded 6 px
+        let view = ui
+            .window()
+            .size()
+            .to_logical(ui.window().scale_factor())
+            .width
+            - 12.0;
+        let followed = (view * ratio).clamp(150.0, (view - 420.0).max(150.0));
+        let x = 6.0 + followed + 2.0 + 3.0;
+        drag(&ui, (x, 350.0), (x + 100.0, 350.0));
+        pump(&queue, 100);
+        render(0, &shot("14-podcast-followed-wide"));
+        ui.set_podcast_followed_ratio(ratio);
         // episodes filtered by title, then none matching
         for (filter, name) in [
             ("ium", "14-podcast-filter"),

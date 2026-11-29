@@ -520,9 +520,18 @@ nommés du code (`{name}`) s'écrivent `{}` dans le `.po`.
   liste, présent en permanence (sauf si la fenêtre fait moins de 760 px de
   large, ou si Affichage / Détails des histoires est décoché). La liste garde
   donc sa taille quand on sélectionne une histoire. Sans sélection, ou avec
-  plusieurs histoires sélectionnées, le panneau l'indique. Sa largeur se règle
-  avec la poignée à sa gauche (de 240 px jusqu'à laisser 420 px à la liste) et
-  est enregistrée dans `settings.json` (`details_width`).
+  plusieurs histoires sélectionnées, le panneau l'indique. Il occupe une part
+  de la largeur de la fenêtre (45 % par défaut, au moins 280 px, la liste
+  gardant 420 px), qu'il suit quand on la redimensionne. Cette part se règle
+  avec la poignée à sa gauche (un double-clic revient au défaut) et est
+  enregistrée dans `settings.json` (`details_ratio`). L'image grandit avec le
+  panneau (deux tiers de sa largeur, au plus 360 px ; de même pour un
+  album, sauf si la fenêtre est trop basse pour ses pistes).
+- **Podcasts suivis** : leur colonne suit la même règle, avec la poignée à
+  sa droite (25 % de la vue par défaut, au moins 150 px, les épisodes gardant
+  420 px), enregistrée dans `podcast_followed_ratio`. En fenêtre étroite elle
+  reste à 150 px. Les deux tableaux partagent l'espacement des cellules et la
+  largeur des colonnes de même rôle (durée 70 px, taille et date 90 px).
 - **Démarrage** : la base officielle est chargée en arrière-plan. La fenêtre
   s'ouvre tout de suite et les noms s'affichent dès que la base est prête.
 - **Rafraîchissement de la base** et **téléchargement du firmware** : ils
