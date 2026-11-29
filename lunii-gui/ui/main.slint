@@ -9,7 +9,7 @@ import { AlbumEditor } from "album_editor.slint";
 import { CommandsDialog } from "commands.slint";
 import { LogPanel } from "log_panel.slint";
 
-export { Action, Theme, StoryRow, LogLine, DialogKind, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult }
+export { Action, Theme, StoryRow, LogLine, DialogKind, InfoRow, EpisodeRow, AlbumTrackRow, FollowedRow, PodcastResult, Command }
 
 component StatusText inherits Text {
     // in the button of the status bar, named with them
@@ -285,7 +285,7 @@ export component MainWindow inherits Window {
     property <bool> palette-selection: root.palette-ready && root.has-selection && root.view == 0;
     // the menu entries, for the command palette (F10, Menu key): the stories
     // first, the most used; same states and actions as the menus below
-    property <[Command]> commands: [
+    out property <[Command]> commands: [
         { section: @tr("Stories"), title: @tr("Move Top"), shortcut: @tr("Ctrl+Up"), enabled: root.palette-selection, action: Action.move-top },
         { section: @tr("Stories"), title: @tr("Move Up"), shortcut: @tr("Alt+Up"), enabled: root.palette-selection, action: Action.move-up },
         { section: @tr("Stories"), title: @tr("Move Down"), shortcut: @tr("Alt+Down"), enabled: root.palette-selection, action: Action.move-down },
@@ -323,6 +323,36 @@ export component MainWindow inherits Window {
         { section: @tr("Help"), title: root.update-available ? @tr("Update to {}", root.latest-version) : @tr("No update available"), enabled: root.update-available, action: Action.update },
         { section: @tr("Help"), title: @tr("About"), shortcut: "F1", enabled: true, action: Action.about },
     ];
+
+    // index of the first entry of a section of the palette (0 if none)
+    pure callback first-command(section: string) -> int;
+    // the palette opened at a section of the menus ("": the first entry)
+    property <string> palette-section;
+    function open-palette(section: string) {
+        if (!root.modal) {
+            root.palette-section = section;
+            root.dialog = DialogKind.commands;
+        }
+    }
+    // Alt + the letter of a menu: the palette opened at its entries (the
+    // menu bar of Slint can't be opened from the keyboard)
+    function menu-key(letter: string) -> bool {
+        let key = "Alt+" + letter.to-uppercase();
+        if (key == @tr("Alt+F")) {
+            root.open-palette(@tr("File"));
+        } else if (key == @tr("Alt+D")) {
+            root.open-palette(@tr("Device"));
+        } else if (key == @tr("Alt+S")) {
+            root.open-palette(@tr("Stories"));
+        } else if (key == @tr("Alt+V")) {
+            root.open-palette(@tr("View"));
+        } else if (key == @tr("Alt+H")) {
+            root.open-palette(@tr("Help"));
+        } else {
+            return false;
+        }
+        true
+    }
 
     // an entry of the palette chosen: the palette closed, the entry run as
     // its menu would
@@ -424,7 +454,7 @@ export component MainWindow inherits Window {
         Menu {
             title: root.update-available ? @tr("[ Help ]") : @tr("Help");
             if root.update-available: MenuItem { enabled: !root.modal; title: @tr("Update to {}", root.latest-version); activated => { root.action(Action.update); } }
-            MenuItem { enabled: !root.modal; title: @tr("All commands"); shortcut: @keys(F10); activated => { root.dialog = DialogKind.commands; } }
+            MenuItem { enabled: !root.modal; title: @tr("All commands"); shortcut: @keys(F10); activated => { root.open-palette(""); } }
             MenuItem { enabled: !root.modal; title: @tr("About"); shortcut: @keys(F1); activated => { root.action(Action.about); } }
         }
         if root.update-available: Menu {
@@ -433,12 +463,21 @@ export component MainWindow inherits Window {
         }
     }
 
-    // Escape: the current task cancelled (dialogs handle it before)
+    // Escape: the current task cancelled (dialogs handle it before); Alt +
+    // the letter of a menu: the palette at its entries
     FocusScope {
         focus-on-tab-navigation: false;
         accessible-role: none;
         // nothing focused at start: the keys come here
         init => { self.focus(); }
+        // before the fields, which would take the letter
+        capture-key-pressed(event) => {
+            if (event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta
+                && !root.modal && root.menu-key(event.text)) {
+                return accept;
+            }
+            reject
+        }
         key-pressed(event) => {
             if (event.text == Key.Escape && root.abort-visible && !root.modal) {
                 root.abort();
@@ -525,9 +564,7 @@ export component MainWindow inherits Window {
                         // Menu key: the palette (the context menu is not read by
                         // screen readers), on the stories entries
                         menu-key => {
-                            if (!root.modal) {
-                                root.dialog = DialogKind.commands;
-                            }
+                            root.open-palette("");
                         }
                         key-nav(delta, shift) => { root.key-nav(delta, shift); }
                         select-all => { root.select-all(); }
@@ -884,6 +921,7 @@ export component MainWindow inherits Window {
         width: root.width;
         height: root.height;
         commands: root.commands;
+        cursor: root.palette-section == "" ? 0 : root.first-command(root.palette-section);
         close => { root.dialog = DialogKind.none; }
         run(command) => { root.run-command(command); }
     }

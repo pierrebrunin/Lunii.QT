@@ -189,9 +189,10 @@ Et aussi :
 | `Ctrl+E`       | Éjecte la conteuse                                  |
 | `Échap`        | Annule la tâche en cours                            |
 | `F10`          | Toutes les commandes (palette)                      |
+| `Alt` + lettre | Commandes d'un menu : `F` Fichier, `A` Appareil, `H` Histoires, `I` Affichage, `D` Aide |
 | `Menu`         | Toutes les commandes, depuis la liste des histoires |
 
-Au clavier, `Tab` passe d'un élément à l'autre (sélecteur Histoires / Podcasts, listes, boutons) ; dans une liste, les flèches, `Page préc./suiv.` et `Début`/`Fin` déplacent la sélection. Les éléments de l'interface sont nommés pour les lecteurs d'écran (Orca, NVDA, VoiceOver). Les menus n'étant pas lus par les lecteurs d'écran, `F10` (ou la touche `Menu`) ouvre la liste de toutes leurs commandes : flèches pour choisir, `Entrée` pour exécuter.
+Au clavier, `Tab` passe d'un élément à l'autre (sélecteur Histoires / Podcasts, listes, boutons) ; dans une liste, les flèches, `Page préc./suiv.` et `Début`/`Fin` déplacent la sélection. Les éléments de l'interface sont nommés pour les lecteurs d'écran (Orca, NVDA, VoiceOver). Les menus n'étant pas lus par les lecteurs d'écran, `F10` (ou la touche `Menu`) ouvre la liste de toutes leurs commandes : flèches pour choisir, `Entrée` pour exécuter. `Alt` et la lettre d'un menu l'ouvrent sur les commandes de ce menu.
 
 ## Fonctionnalités
 * Détection automatique des **Mises à jour**

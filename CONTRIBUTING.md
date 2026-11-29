@@ -253,7 +253,9 @@ L'interface vise le RGAA (appliqué à une application de bureau) :
 - **Menus** : ceux de Slint ne sont pas lus par les lecteurs d'écran. Une
   entrée de menu a donc aussi sa ligne dans `commands` (`ui/main.slint`),
   la palette ouverte par `F10` ou la touche Menu (`ui/commands.slint`), avec
-  le même état et la même action.
+  le même état et la même action. `Alt` + une lettre ouvre la palette sur la
+  section d'un menu (`menu-key`) : la lettre se traduit avec le titre du
+  menu (`Alt+F`, `Alt+D`… dans le `.po`).
 
 ### Albums MP3
 

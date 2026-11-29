@@ -1421,6 +1421,23 @@ msgstr "Ctrl+Bas"
 msgid "Alt+Up"
 msgstr "Alt+Haut"
 
+# Alt + the letter of a menu (File, Device, Stories, View, Help): the
+# palette at its entries; one letter per menu, from its translated title
+msgid "Alt+F"
+msgstr "Alt+F"
+
+msgid "Alt+D"
+msgstr "Alt+A"
+
+msgid "Alt+S"
+msgstr "Alt+H"
+
+msgid "Alt+V"
+msgstr "Alt+I"
+
+msgid "Alt+H"
+msgstr "Alt+D"
+
 msgid "Alt+Down"
 msgstr "Alt+Bas"
 

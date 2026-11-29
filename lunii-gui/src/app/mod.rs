@@ -274,6 +274,12 @@ impl App {
             app.selection_changed();
         });
         on!(on_abort, |app| app.abort());
+        let weak = ui.as_weak();
+        ui.on_first_command(move |section| {
+            weak.upgrade()
+                .and_then(|ui| ui.get_commands().iter().position(|c| c.section == section))
+                .unwrap_or(0) as i32
+        });
         on!(on_details_width_changed, |app| {
             let width = app.ui().get_details_width();
             if let Err(e) = lunii_core::settings::set_number("details_width", width.into()) {
