@@ -1264,3 +1264,30 @@ msgstr "La fenêtre ne répond plus depuis {} s, {}"
 
 msgid "The window did not respond for {} s, {}"
 msgstr "La fenêtre n'a pas répondu pendant {} s, {}"
+
+msgid "Eject"
+msgstr "Éjecter"
+
+msgid "⏏️ Ejecting {}..."
+msgstr "⏏️ Éjection de {}…"
+
+msgid "⏏️ {} ejected: it can be unplugged"
+msgstr "⏏️ {} éjectée : elle peut être débranchée"
+
+msgid "🛑 Unable to eject the storyteller"
+msgstr "🛑 Impossible d'éjecter la conteuse"
+
+msgid "{} is not a mounted drive"
+msgstr "{} n'est pas un disque monté"
+
+msgid "Unable to eject {}: {}"
+msgstr "Impossible d'éjecter {} : {}"
+
+msgid "Unable to eject {}: not supported on this system"
+msgstr "Impossible d'éjecter {} : non pris en charge sur ce système"
+
+msgid "{} is still in use: close the programs using it, then try again"
+msgstr "{} est encore utilisé : fermer les programmes qui s'en servent, puis réessayer"
+
+msgid "{} is used by {}: close it, then try again"
+msgstr "{} est utilisé par {} : le fermer, puis réessayer"

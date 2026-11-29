@@ -196,6 +196,7 @@ impl App {
             }
             Action::About => ui.set_dialog(DialogKind::About),
             Action::DeviceInfo => self.show_device_info(),
+            Action::Eject => self.eject_device(),
             Action::NightModeSettings => self.open_night_mode(),
         }
     }

@@ -487,6 +487,21 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
         render(0, &shot("14-second-device"));
     }
 
+    // Device / Eject: a folder (LUNII_DEVICES) is not a mounted drive, the
+    // device is opened again and the log tells why (once the tasks are done)
+    let end = Instant::now() + Duration::from_secs(30);
+    while ui.get_busy() && Instant::now() < end {
+        pump(&queue, 100);
+    }
+    app.action(crate::Action::Eject);
+    let end = Instant::now() + Duration::from_secs(10);
+    pump(&queue, 100);
+    while (ui.get_scanning() || !ui.get_device_ready()) && Instant::now() < end {
+        pump(&queue, 100);
+    }
+    pump(&queue, 200);
+    render(0, &shot("18-eject-failed"));
+
     if let Some(cfg) = temp_cfg {
         let _ = std::fs::remove_dir_all(cfg);
     }

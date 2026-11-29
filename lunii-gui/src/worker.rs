@@ -221,6 +221,8 @@ pub enum Event {
     DurationsDone,
     /// Space of the device opened with this ticket (`None`: not measurable)
     Space(Ticket, Option<crate::app::Space>),
+    /// Device ejected (ticket of the ejection, mount point, name, error)
+    Ejected(Ticket, PathBuf, String, Result<(), String>),
 }
 
 impl Event {
@@ -254,6 +256,7 @@ impl Event {
             Event::Duration(..) => "Duration",
             Event::DurationsDone => "DurationsDone",
             Event::Space(..) => "Space",
+            Event::Ejected(..) => "Ejected",
         }
     }
 }

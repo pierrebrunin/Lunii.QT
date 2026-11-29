@@ -116,6 +116,8 @@ enum Command {
         #[arg(short, long, default_value = ".")]
         out: PathBuf,
     },
+    /// Eject the storyteller safely, before unplugging it
+    Eject,
     /// Check if a new version of Lunii is available
     CheckUpdate,
 }
@@ -220,15 +222,19 @@ impl Reporter for CliReporter {
 // Helpers
 // ---------------------------------------------------------------------------
 
-fn open(ctx: &Context, path: Option<&Path>) -> Result<Box<dyn Device>> {
-    let path = match path {
-        Some(p) => p.to_path_buf(),
+/// The storyteller chosen (`--device`), or the first one found.
+fn device_path(path: Option<&Path>) -> Result<PathBuf> {
+    match path {
+        Some(p) => Ok(p.to_path_buf()),
         None => device::find_devices(None)
             .into_iter()
             .next()
-            .context("No storyteller found. Plug it in or use --device <PATH>.")?,
-    };
-    device::open_device(ctx, &path)
+            .context("No storyteller found. Plug it in or use --device <PATH>."),
+    }
+}
+
+fn open(ctx: &Context, path: Option<&Path>) -> Result<Box<dyn Device>> {
+    device::open_device(ctx, &device_path(path)?)
 }
 
 fn confirm(question: &str) -> Result<bool> {
@@ -563,7 +569,7 @@ fn db_command(ctx: &Context, cmd: DbCommand) -> Result<()> {
 fn run(cli: Cli, ctx: &Context) -> Result<()> {
     let needs_db = !matches!(
         cli.command,
-        Command::Devices | Command::CheckUpdate | Command::Db(_)
+        Command::Devices | Command::CheckUpdate | Command::Db(_) | Command::Eject
     );
     if needs_db {
         if cli.offline {
@@ -648,6 +654,15 @@ fn run(cli: Cli, ctx: &Context) -> Result<()> {
         Command::NmConfig(args) => night_mode_config(ctx, device, args),
         Command::Db(cmd) => db_command(ctx, cmd),
         Command::Firmware { email, out } => download_firmware(ctx, device, &email, &out),
+        Command::Eject => {
+            let path = device_path(device)?;
+            device::eject(&path)?;
+            ctx.info(format!(
+                "⏏️ {} ejected: it can be unplugged",
+                path.display()
+            ));
+            Ok(())
+        }
         Command::CheckUpdate => match tools::latest_version() {
             Some(v) => {
                 println!("Latest version: {v} (this one: v{})", lunii_core::VERSION);

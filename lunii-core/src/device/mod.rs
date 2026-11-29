@@ -1,6 +1,7 @@
 //! Storyteller devices (Lunii v1/v2/v3 and Flam).
 
 pub mod common;
+mod eject;
 pub mod flam;
 pub mod lunii;
 
@@ -13,6 +14,7 @@ use crate::constants::DeviceVersion;
 use crate::report::{Context, check_abort};
 use crate::story::{Story, StoryList, move_stories, move_stories_before};
 
+pub use eject::eject;
 pub use flam::FlamDevice;
 pub use lunii::LuniiDevice;
 
@@ -386,8 +388,9 @@ fn is_fat(fstype: &str) -> bool {
     fstype.starts_with("msdos") || fstype == "vfat"
 }
 
+/// The mounted volumes: block device, mount point, file system.
 #[cfg(target_os = "linux")]
-fn candidate_mount_points() -> Vec<PathBuf> {
+fn proc_mounts() -> Vec<(String, PathBuf, String)> {
     // /proc/mounts escapes spaces and special chars as octal (\040)
     fn unescape(s: &str) -> String {
         let bytes = s.as_bytes();
@@ -420,9 +423,21 @@ fn candidate_mount_points() -> Vec<PathBuf> {
         .filter_map(|line| {
             let mut it = line.split_whitespace();
             let (device, mount, fstype) = (it.next()?, it.next()?, it.next()?);
-            (device.starts_with("/dev/sd") && is_fat(fstype))
-                .then(|| PathBuf::from(unescape(mount)))
+            Some((
+                unescape(device),
+                PathBuf::from(unescape(mount)),
+                fstype.to_string(),
+            ))
         })
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn candidate_mount_points() -> Vec<PathBuf> {
+    proc_mounts()
+        .into_iter()
+        .filter(|(device, _, fstype)| device.starts_with("/dev/sd") && is_fat(fstype))
+        .map(|(_, mount, _)| mount)
         .collect()
 }
 

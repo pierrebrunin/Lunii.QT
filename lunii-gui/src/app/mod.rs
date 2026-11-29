@@ -503,6 +503,9 @@ impl App {
             }
             Event::QuickChanged(ticket, done, change) => self.quick_changed(ticket, *done, change),
             Event::Space(ticket, space) => self.space_measured(ticket, space),
+            Event::Ejected(ticket, mount, label, result) => {
+                self.ejected(ticket, mount, label, result)
+            }
             Event::NightModeSaved(ticket, result) => self.night_mode_saved(ticket, result),
             Event::DbLoaded(ok) => {
                 if !ok {

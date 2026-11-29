@@ -482,6 +482,116 @@ impl App {
         });
     }
 
+    /// Ejects the opened device once the changes queued on its thread are
+    /// done, see `ejected`. Not during a task.
+    pub(super) fn eject_device(&self) {
+        let ui = self.ui();
+        if ui.get_busy() {
+            self.status(&tr(
+                "⏳ The storyteller is busy, try again once the current task is done",
+            ));
+            return;
+        }
+        let (actor, mount, label) = {
+            let mut st = self.state.borrow_mut();
+            let Some(mount) = st.devices.info.as_ref().map(|d| d.mount.clone()) else {
+                return;
+            };
+            let label = st
+                .devices
+                .paths
+                .iter()
+                .position(|p| *p == mount)
+                .and_then(|i| st.devices.labels.get(i).cloned())
+                .unwrap_or_default();
+            let Some(actor) = st.devices.opened.take() else {
+                return;
+            };
+            (actor, mount, label)
+        };
+        let scan = self.next_scan();
+        self.close_device();
+        // no device search nor opening meanwhile
+        ui.set_scanning(true);
+        let message = trf("⏏️ Ejecting {}...", &[&label]);
+        ui.set_list_placeholder(message.as_str().into());
+        self.status(&message);
+        let eject = {
+            let sink = sink();
+            move || {
+                let result = device::eject(&mount).map_err(|e| format!("{e:#}"));
+                sink(Event::Ejected(scan, mount, label, result));
+            }
+        };
+        // the last job of the device thread: nothing writes on it anymore
+        let (tx, rx) = std::sync::mpsc::channel();
+        let sent = actor.handle().run(move |_| {
+            let _ = tx.send(());
+        });
+        drop(actor);
+        std::thread::spawn(move || {
+            // the thread gone (`!sent`): nothing to wait for
+            if sent {
+                let _ = rx.recv();
+            }
+            eject();
+        });
+    }
+
+    /// The device ejected: out of the list. Not ejected: opened again.
+    pub(super) fn ejected(
+        &self,
+        scan: Ticket,
+        mount: PathBuf,
+        label: String,
+        result: Result<(), String>,
+    ) {
+        if !self.is_current(scan) {
+            return;
+        }
+        let ui = self.ui();
+        ui.set_scanning(false);
+        ui.set_list_placeholder("".into());
+        let index = self
+            .state
+            .borrow()
+            .devices
+            .paths
+            .iter()
+            .position(|p| *p == mount);
+        match result {
+            Ok(()) => {
+                let (mut devices, mut labels) = {
+                    let st = self.state.borrow();
+                    (st.devices.paths.clone(), st.devices.labels.clone())
+                };
+                if let Some(i) = index {
+                    devices.remove(i);
+                    labels.remove(i);
+                }
+                let empty = devices.is_empty();
+                self.set_devices(devices, labels);
+                self.set_device_index(-1);
+                ui.set_device_icon(lunii_icon());
+                ui.set_device_placeholder(if empty {
+                    tr("No Lunii detected 😥").into()
+                } else {
+                    tr("Select your Lunii").into()
+                });
+                self.status(&trf("⏏️ {} ejected: it can be unplugged", &[&label]));
+            }
+            Err(e) => {
+                self.log(Level::Error, &e);
+                self.show_log();
+                match index {
+                    Some(i) => self.open_device(i as i32, false),
+                    None => self.refresh_devices(),
+                }
+                self.status(&tr("🛑 Unable to eject the storyteller"));
+            }
+        }
+    }
+
     /// Measures the space of the opened device in the background, see
     /// `space_measured` (asked during a measure: measured again after it).
     pub(super) fn refresh_space(&self) {

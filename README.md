@@ -88,7 +88,7 @@ Les Flams <u>pourront</u> sauvegarder et restaurer leurs histoires mais ne fonct
    (il suffit d'aller dans Menu About/Update to v2.X.X)  
    **Fichier / Rafraichir la DB officielle** met à jour la liste des histoires et leurs descriptions depuis le Luniistore. Utilisez-le lorsque certaines histoires officielles ne sont pas reconnues.
 2. Les vues **Histoires** et **Podcasts**.  
-   La Lunii/Flam connectée se choisit dans le menu **Appareil**, qui relance aussi la détection (Rafraichir les appareils). Une conteuse branchée pendant que l'application tourne est détectée toute seule, et ouverte si aucune ne l'est ; débranchée, elle est retirée. Son emplacement et ses informations techniques sont dans Fichier / Informations sur l'appareil, ou d'un clic sur la barre d'état.
+   La Lunii/Flam connectée se choisit dans le menu **Appareil**, qui relance aussi la détection (Rafraichir les appareils). Une conteuse branchée pendant que l'application tourne est détectée toute seule, et ouverte si aucune ne l'est ; débranchée, elle est retirée. Son emplacement et ses informations techniques sont dans Fichier / Informations sur l'appareil, ou d'un clic sur la barre d'état. Appareil / Éjecter (`Ctrl+E`) la démonte proprement avant de la débrancher.
 3. Gestion du **Mode nuit** ([ici](#mode-nuit)), affichée seulement si la Lunii branchée le gère (Flam exclue)
 4. La **liste de vos histoires** avec leur durée. Le menu **Affichage** permet d'afficher aussi leur taille, le mode nuit (MN), leur base de données (DB) et leur UUID, masqués par défaut.  
    L'UUID : Un identifiant unique permettant de lier les histoires à leur dossier sur la Lunii/Flam. Les huit derniers caractères de l'UUID composent le nom du dossier de l'histoire.
@@ -186,6 +186,7 @@ Et aussi :
 | `Ctrl+Q`       | Fermer l'application                                |
 | `F1`           | À propos de l'application                           |
 | `F5`           | Réactualise les appareils                           |
+| `Ctrl+E`       | Éjecte la conteuse                                  |
 
 ## Fonctionnalités
 * Détection automatique des **Mises à jour**
