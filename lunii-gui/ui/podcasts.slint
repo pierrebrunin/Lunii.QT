@@ -176,11 +176,11 @@ export component PodcastsView inherits HorizontalLayout {
                 overflow: elide;
                 horizontal-stretch: 1;
             }
-            // a narrow window: "−", beside "+"
+            // "−", beside "+"
             Button {
-                text: root.narrow ? "−" : @tr("Unfollow");
+                text: "−";
                 accessible-label: @tr("Unfollow");
-                width: root.narrow ? 36px : self.preferred-width;
+                width: 36px;
                 enabled: root.current >= 0 && root.interactive && root.enabled;
                 clicked => {
                     root.refocus = true;
