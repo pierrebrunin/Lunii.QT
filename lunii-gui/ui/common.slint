@@ -156,6 +156,9 @@ export global Theme {
     out property <color> selection: self.dark ? #60cdff : #005fb8;
     // text on `selection`
     out property <color> selection-text: self.dark ? #000000 : #ffffff;
+    // selected rows of a list that has not the keyboard focus (the text
+    // stays the usual one)
+    out property <color> inactive-selection: self.dark ? #ffffff38 : #0000001f;
     in property <string> mono-font: "monospace";
 }
 

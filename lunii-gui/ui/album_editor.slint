@@ -97,7 +97,9 @@ export component AlbumEditor inherits VerticalLayout {
             accessible-role: none;
             for row[i] in root.rows: Rectangle {
                 height: row.header ? 26px : root.row-height;
-                background: i == root.current ? Theme.selection : area.has-hover && root.editable && !row.header ? #8882 : transparent;
+                // blue once the list has the keyboard focus, grey otherwise
+                property <bool> active: i == root.current && scope.has-focus;
+                background: self.active ? Theme.selection : i == root.current ? Theme.inactive-selection : area.has-hover && root.editable && !row.header ? #8882 : transparent;
                 accessible-role: list-item;
                 accessible-item-index: i;
                 accessible-item-selectable: root.editable && !row.header;
@@ -152,7 +154,7 @@ export component AlbumEditor inherits VerticalLayout {
                         width: 36px;
                         horizontal-alignment: right;
                         vertical-alignment: center;
-                        color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                        color: active ? Theme.selection-text : Theme.hidden-text;
                         accessible-role: none;
                     }
                     Text {
@@ -161,14 +163,14 @@ export component AlbumEditor inherits VerticalLayout {
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         font-weight: row.header ? 700 : 400;
-                        color: i == root.current ? Theme.selection-text : Palette.foreground;
+                        color: active ? Theme.selection-text : Palette.foreground;
                         accessible-role: none;
                     }
                     if row.new: Text {
                         text: @tr("to add");
                         font-size: 12px;
                         vertical-alignment: center;
-                        color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                        color: active ? Theme.selection-text : Theme.hidden-text;
                         accessible-role: none;
                     }
                 }
@@ -181,6 +183,10 @@ export component AlbumEditor inherits VerticalLayout {
             height: 2px;
             y: max(0px, min(parent.height - 2px, root.drag-gap * root.row-height + list.content-y - 1px));
             background: Theme.selection;
+        }
+        // the list has the keyboard focus: framed
+        if scope.has-focus: FocusFrame {
+            border-radius: 2px;
         }
     }
     }

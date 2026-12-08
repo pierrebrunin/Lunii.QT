@@ -248,7 +248,9 @@ export component PodcastsView inherits HorizontalLayout {
                     accessible-role: none;
                     for row[i] in root.followed: Rectangle {
                         height: 42px;
-                        background: i == root.current ? Theme.selection : feed-area.has-hover ? #8882 : transparent;
+                        // blue once the list has the keyboard focus, grey otherwise
+                        property <bool> active: i == root.current && followed-scope.has-focus;
+                        background: self.active ? Theme.selection : i == root.current ? Theme.inactive-selection : feed-area.has-hover ? #8882 : transparent;
                         accessible-role: list-item;
                         accessible-item-index: i;
                         accessible-item-selectable: true;
@@ -269,14 +271,14 @@ export component PodcastsView inherits HorizontalLayout {
                             Text {
                                 text: row.title;
                                 overflow: elide;
-                                color: i == root.current ? Theme.selection-text : Palette.foreground;
+                                color: active ? Theme.selection-text : Palette.foreground;
                                 accessible-role: none;
                             }
                             Text {
                                 text: row.info;
                                 font-size: 12px;
                                 overflow: elide;
-                                color: i == root.current ? Theme.selection-text : Theme.hidden-text;
+                                color: active ? Theme.selection-text : Theme.hidden-text;
                                 accessible-role: none;
                             }
                         }
@@ -286,6 +288,10 @@ export component PodcastsView inherits HorizontalLayout {
                         }
                     }
                 }
+            }
+            // the list has the keyboard focus: framed
+            if followed-scope.has-focus: FocusFrame {
+                border-radius: 2px;
             }
         }
     }
@@ -537,8 +543,10 @@ export component PodcastsView inherits HorizontalLayout {
                             property <bool> selected: i == root.selected-row;
                             property <bool> checked: row.present ? !row.remove : row.checked;
                             property <string> state: row.importing ? @tr("importing...") : row.remove ? @tr("to remove") : row.checked && !row.present ? @tr("to import") : "";
-                            background: selected ? Theme.selection : area.has-hover ? #8882 : transparent;
-                            property <color> fg: selected ? Theme.selection-text : enabled ? Palette.foreground : Theme.hidden-text;
+                            // blue once the list has the keyboard focus, grey otherwise
+                            property <bool> active: selected && scope.has-focus;
+                            background: self.active ? Theme.selection : selected ? Theme.inactive-selection : area.has-hover ? #8882 : transparent;
+                            property <color> fg: self.active ? Theme.selection-text : enabled ? Palette.foreground : Theme.hidden-text;
                             accessible-role: list-item;
                             accessible-item-index: i;
                             accessible-item-selectable: true;
@@ -585,7 +593,7 @@ export component PodcastsView inherits HorizontalLayout {
                                         CheckMark {
                                             checked: checked;
                                             enabled: enabled;
-                                            inverted: selected;
+                                            inverted: active;
                                         }
                                         TouchArea {
                                             enabled: toggleable;
@@ -598,7 +606,7 @@ export component PodcastsView inherits HorizontalLayout {
                                     }
                                     if !root.narrow: Text {
                                         text: state;
-                                        color: selected ? Theme.selection-text : row.remove ? Theme.warning : Theme.selection;
+                                        color: active ? Theme.selection-text : row.remove ? Theme.warning : Theme.selection;
                                         font-size: 12px;
                                         accessible-role: none;
                                         vertical-alignment: center;
@@ -634,6 +642,10 @@ export component PodcastsView inherits HorizontalLayout {
                         }
                     }
                 }
+            }
+            // the list has the keyboard focus: framed
+            if scope.has-focus: FocusFrame {
+                border-radius: 2px;
             }
         }
         if (root.current >= 0 || root.header != "") && root.rows.length == 0 && root.filter == "": Rectangle {

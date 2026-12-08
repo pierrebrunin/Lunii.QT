@@ -23,6 +23,12 @@ export component StoryTable inherits Rectangle {
     in property <string> placeholder;
     // the selected stories can be dragged to another place of the list
     in property <bool> can-move: false;
+    // nothing has the keyboard focus: the keys go to the window, and act on
+    // the stories as if the list had it
+    in property <bool> window-focused;
+    // the list has the keyboard focus (or nothing has it): its selection
+    // blue and framed, the shortcuts of the stories its own
+    out property <bool> active: focus-scope.has-focus || root.window-focused;
 
     // left click (ctrl, shift) or right click on a row
     callback row-pointer(row: int, ctrl: bool, shift: bool, right: bool);
@@ -170,8 +176,10 @@ export component StoryTable inherits Rectangle {
                 accessible-role: none;
                 for row[index] in root.rows: Rectangle {
                     height: root.row-height;
-                    background: row.selected ? Theme.selection : transparent;
-                    property <color> fg: row.selected ? Theme.selection-text : (row.hidden ? Theme.hidden-text : Palette.foreground);
+                    // blue once the list has the keyboard focus, grey otherwise
+                    property <bool> active: row.selected && root.active;
+                    background: !row.selected ? transparent : self.active ? Theme.selection : Theme.inactive-selection;
+                    property <color> fg: self.active ? Theme.selection-text : (row.hidden ? Theme.hidden-text : Palette.foreground);
                     accessible-role: list-item;
                     accessible-item-index: index;
                     accessible-item-selectable: true;
@@ -319,6 +327,11 @@ export component StoryTable inherits Rectangle {
         height: 2px;
         y: max(root.row-height, min(parent.height - 2px, root.row-height + root.drag-gap * root.row-height + list.content-y - 1px));
         background: Theme.selection;
+    }
+
+    // the list has the keyboard focus: framed
+    if root.active: FocusFrame {
+        border-radius: 2px;
     }
 
     if root.rows.length == 0: Text {

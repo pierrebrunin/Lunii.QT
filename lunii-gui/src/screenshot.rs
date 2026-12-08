@@ -240,6 +240,28 @@ pub fn run(out: PathBuf) -> anyhow::Result<()> {
     }
     ui.set_details_ratio(ratio);
 
+    // the keyboard focus in the filter (the story greyed): Delete is its
+    // own, the story is not removed
+    click(
+        &ui,
+        (600.0, 61.0),
+        slint::platform::PointerEventButton::Left,
+    );
+    press_key(&ui, slint::platform::Key::Delete);
+    pump(&queue, 100);
+    render(0, &shot("02-focus-filter"));
+    // back on the list: Delete asks to remove the story
+    click(
+        &ui,
+        (200.0, row_center(0)),
+        slint::platform::PointerEventButton::Left,
+    );
+    press_key(&ui, slint::platform::Key::Delete);
+    pump(&queue, 100);
+    render(0, &shot("02-focus-list-delete"));
+    ui.set_dialog(DialogKind::None);
+    pump(&queue, 100);
+
     app.row_pointer(2, true, false, false);
     pump(&queue, 200);
     render(0, &shot("03-multi-selection"));

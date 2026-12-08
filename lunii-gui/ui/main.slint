@@ -303,6 +303,11 @@ export component MainWindow inherits Window {
     changed show-uuid => { root.action(Action.columns); }
     // the selection is only acted on in the stories view
     property <bool> selection-actions: root.story-actions && root.has-selection && root.view == 0;
+    // the menu shortcuts go before the element having the keyboard focus:
+    // those of the stories that other elements use too (Delete, arrows) only
+    // when the stories have it (or nothing), so that the tracks of an album,
+    // the fields... get them
+    property <bool> story-keys: table.active;
 
     // states of the menus, the palette (a dialog) open
     property <bool> palette-ready: root.device-ready && !root.busy && !root.scanning;
@@ -445,10 +450,10 @@ export component MainWindow inherits Window {
         }
         Menu {
             title: @tr("Stories");
-            MenuItem { title: @tr("Move Top"); shortcut: @keys(Control + UpArrow); enabled: root.selection-actions; activated => { root.action(Action.move-top); } }
-            MenuItem { title: @tr("Move Up"); shortcut: @keys(Alt + UpArrow); enabled: root.selection-actions; activated => { root.action(Action.move-up); } }
-            MenuItem { title: @tr("Move Down"); shortcut: @keys(Alt + DownArrow); enabled: root.selection-actions; activated => { root.action(Action.move-down); } }
-            MenuItem { title: @tr("Move Bottom"); shortcut: @keys(Control + DownArrow); enabled: root.selection-actions; activated => { root.action(Action.move-bottom); } }
+            MenuItem { title: @tr("Move Top"); shortcut: root.story-keys ? @keys(Control + UpArrow) : @keys(); enabled: root.selection-actions; activated => { root.action(Action.move-top); } }
+            MenuItem { title: @tr("Move Up"); shortcut: root.story-keys ? @keys(Alt + UpArrow) : @keys(); enabled: root.selection-actions; activated => { root.action(Action.move-up); } }
+            MenuItem { title: @tr("Move Down"); shortcut: root.story-keys ? @keys(Alt + DownArrow) : @keys(); enabled: root.selection-actions; activated => { root.action(Action.move-down); } }
+            MenuItem { title: @tr("Move Bottom"); shortcut: root.story-keys ? @keys(Control + DownArrow) : @keys(); enabled: root.selection-actions; activated => { root.action(Action.move-bottom); } }
             MenuSeparator { }
             MenuItem { title: @tr("Hide / Show"); shortcut: @keys(Control + H); enabled: root.selection-actions; activated => { root.action(Action.hide); } }
             if root.nm-available: MenuItem { title: @tr("Force Night Mode"); shortcut: @keys(Control + N); enabled: root.selection-actions; activated => { root.action(Action.night-mode); } }
@@ -462,7 +467,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem { title: @tr("Export"); shortcut: @keys(Control + S); enabled: root.selection-actions && root.can-export; activated => { root.action(Action.export); } }
             MenuItem { title: @tr("Export All"); shortcut: @keys(Control + Shift + S); enabled: root.story-actions && root.can-export-all; activated => { root.action(Action.export-all); } }
-            MenuItem { title: @tr("Remove"); shortcut: @keys(Delete); enabled: root.selection-actions; activated => { root.action(Action.remove); } }
+            MenuItem { title: @tr("Remove"); shortcut: root.story-keys ? @keys(Delete) : @keys(); enabled: root.selection-actions; activated => { root.action(Action.remove); } }
         }
         Menu {
             title: @tr("View");
@@ -489,7 +494,7 @@ export component MainWindow inherits Window {
 
     // Escape: the current task cancelled (dialogs handle it before); Alt +
     // the letter of a menu: the palette at its entries
-    FocusScope {
+    key-scope := FocusScope {
         focus-on-tab-navigation: false;
         accessible-role: none;
         // nothing focused at start: the keys come here
@@ -566,6 +571,7 @@ export component MainWindow inherits Window {
                         min-height: 150px;
                         vertical-stretch: 1;
                         rows: root.rows;
+                        window-focused: key-scope.has-focus;
                         current-row: root.current-row;
                         show-nm: root.nm-available && root.show-nm;
                         show-size: root.show-size;
