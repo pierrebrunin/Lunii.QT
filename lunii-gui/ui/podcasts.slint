@@ -173,7 +173,19 @@ export component PodcastsView inherits HorizontalLayout {
                 text: @tr("Followed podcasts");
                 font-weight: 700;
                 vertical-alignment: center;
+                overflow: elide;
                 horizontal-stretch: 1;
+            }
+            // a narrow window: "−", beside "+"
+            Button {
+                text: root.narrow ? "−" : @tr("Unfollow");
+                accessible-label: @tr("Unfollow");
+                width: root.narrow ? 36px : self.preferred-width;
+                enabled: root.current >= 0 && root.interactive && root.enabled;
+                clicked => {
+                    root.refocus = true;
+                    root.unfollow();
+                }
             }
             add-button := Button {
                 text: "+";
@@ -351,14 +363,6 @@ export component PodcastsView inherits HorizontalLayout {
                         width: 36px;
                         enabled: !root.loading && root.enabled;
                         clicked => { root.refresh(); }
-                    }
-                    Button {
-                        text: @tr("Unfollow");
-                        enabled: root.interactive && root.enabled;
-                        clicked => {
-                            root.refocus = true;
-                            root.unfollow();
-                        }
                     }
                 }
             }
