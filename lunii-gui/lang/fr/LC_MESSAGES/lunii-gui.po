@@ -327,6 +327,9 @@ msgstr "à supprimer"
 msgid "to import"
 msgstr "à importer"
 
+msgid "importing..."
+msgstr "en cours..."
+
 msgid "Remove ({})"
 msgstr "Supprimer ({})"
 

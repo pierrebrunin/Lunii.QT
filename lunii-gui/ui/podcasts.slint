@@ -382,13 +382,13 @@ export component PodcastsView inherits HorizontalLayout {
             Button {
                 text: @tr("All");
                 accessible-label: @tr("Check all the episodes shown");
-                enabled: root.enabled;
+                enabled: root.interactive && root.enabled;
                 clicked => { root.select-all(true); }
             }
             Button {
                 text: @tr("None");
                 accessible-label: @tr("Uncheck all the episodes shown");
-                enabled: root.enabled;
+                enabled: root.interactive && root.enabled;
                 clicked => { root.select-all(false); }
             }
         }
@@ -531,9 +531,12 @@ export component PodcastsView inherits HorizontalLayout {
                         for row[i] in root.rows: Rectangle {
                             height: root.row-height;
                             property <bool> enabled: !row.present || row.removable;
+                            // no change while a task runs (an import: its
+                            // episodes checked until imported)
+                            property <bool> toggleable: enabled && root.interactive;
                             property <bool> selected: i == root.selected-row;
                             property <bool> checked: row.present ? !row.remove : row.checked;
-                            property <string> state: row.remove ? @tr("to remove") : row.checked && !row.present ? @tr("to import") : "";
+                            property <string> state: row.importing ? @tr("importing...") : row.remove ? @tr("to remove") : row.checked && !row.present ? @tr("to import") : "";
                             background: selected ? Theme.selection : area.has-hover ? #8882 : transparent;
                             property <color> fg: selected ? Theme.selection-text : enabled ? Palette.foreground : Theme.hidden-text;
                             accessible-role: list-item;
@@ -549,7 +552,7 @@ export component PodcastsView inherits HorizontalLayout {
                                 + (state != "" ? ", " + state : "")
                                 + ", " + @tr("{} of {}", i + 1, root.rows.length);
                             accessible-action-default => {
-                                if (enabled) {
+                                if (toggleable) {
                                     root.toggle(row.index);
                                 }
                             }
@@ -585,7 +588,7 @@ export component PodcastsView inherits HorizontalLayout {
                                             inverted: selected;
                                         }
                                         TouchArea {
-                                            enabled: enabled;
+                                            enabled: toggleable;
                                             clicked => {
                                                 root.selected-row = i;
                                                 scope.focus();
@@ -648,7 +651,7 @@ export component PodcastsView inherits HorizontalLayout {
                 min-width: 90px;
                 horizontal-stretch: 1;
                 accessible-label: @tr("Import as:");
-                enabled: root.enabled;
+                enabled: root.interactive && root.enabled;
                 model: [@tr("an album (a menu to choose the episode)"), @tr("one story per episode")];
                 current-index <=> root.mode;
                 selected => { root.mode-changed(); }

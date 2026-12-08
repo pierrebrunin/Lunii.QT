@@ -52,6 +52,9 @@ pub(super) struct Podcasts {
     /// the removal confirmed is the one of podcast episodes, not of the
     /// selected stories
     pub(super) confirm_removal: bool,
+    /// import running: its podcast (address) and the episode being
+    /// imported (guid)
+    importing: Option<(String, Option<String>)>,
 }
 
 /// "Add a podcast" dialog: a search (several results) or an address (one).
@@ -795,6 +798,13 @@ impl App {
             match st.podcasts.selection.as_ref() {
                 Some((view, selected)) => {
                     let present = self.podcast_present(view);
+                    // the episode being imported, if of this podcast
+                    let importing = st
+                        .podcasts
+                        .importing
+                        .as_ref()
+                        .filter(|(url, _)| *url == view.podcast.feed_url)
+                        .and_then(|(_, guid)| guid.as_deref());
                     (
                         visible
                             .iter()
@@ -813,6 +823,7 @@ impl App {
                                     present: present.contains(&e.guid),
                                     removable: self.podcast_removable(view, i),
                                     remove: view.removed.contains(&i),
+                                    importing: importing == Some(e.guid.as_str()),
                                 }
                             })
                             .collect(),
@@ -905,9 +916,10 @@ impl App {
             .selection
             .as_mut()
             .map(|(view, selected)| {
-                // chronological order in the album
-                let pick = |set: &mut HashSet<usize>| {
-                    let mut indexes: Vec<usize> = set.drain().collect();
+                // chronological order in the album; the episodes stay
+                // checked, until imported (or removed)
+                let pick = |set: &HashSet<usize>| {
+                    let mut indexes: Vec<usize> = set.iter().copied().collect();
                     indexes.sort();
                     indexes
                         .iter()
@@ -915,7 +927,7 @@ impl App {
                         .collect::<Vec<_>>()
                 };
                 let episodes = pick(selected);
-                let remove = pick(&mut view.removed);
+                let remove = pick(&view.removed);
                 (view.podcast.clone(), episodes, remove)
             })
         else {
@@ -928,7 +940,7 @@ impl App {
         if let Some(root) = self.podcast_root() {
             let _ = podcast::follow(&root, &podcast);
         }
-        self.rebuild_podcast_rows();
+        self.state.borrow_mut().podcasts.importing = Some((podcast.feed_url.clone(), None));
         self.status(&if episodes.is_empty() {
             tr("Removing episodes...")
         } else {
@@ -944,6 +956,49 @@ impl App {
             as_stories,
             update_size,
         });
+    }
+
+    /// The episode being imported (`None`: the import is over).
+    pub(super) fn podcast_importing(&self, guid: Option<String>) {
+        {
+            let mut st = self.state.borrow_mut();
+            match (st.podcasts.importing.as_mut(), guid) {
+                (Some((_, current)), Some(guid)) => *current = Some(guid),
+                (_, None) => st.podcasts.importing = None,
+                (None, Some(_)) => return,
+            }
+        }
+        self.rebuild_podcast_rows();
+    }
+
+    /// An episode imported: on the device from now on, no longer checked.
+    pub(super) fn podcast_episode_imported(&self, guid: &str) {
+        {
+            let mut st = self.state.borrow_mut();
+            let podcasts = &mut st.podcasts;
+            let Some((url, current)) = podcasts.importing.as_mut() else {
+                return;
+            };
+            *current = None;
+            let Some((view, selected)) = podcasts.selection.as_mut() else {
+                return;
+            };
+            if view.podcast.feed_url != *url {
+                return;
+            }
+            let Some(index) = view.podcast.episodes.iter().position(|e| e.guid == guid) else {
+                return;
+            };
+            selected.remove(&index);
+            if self.ui().get_podcast_mode() == 1 {
+                view.stories.insert(guid.to_owned());
+            } else {
+                view.imported.insert(guid.to_owned());
+                view.album_removable.insert(guid.to_owned());
+            }
+        }
+        self.update_podcast_header();
+        self.rebuild_podcast_rows();
     }
 }
 

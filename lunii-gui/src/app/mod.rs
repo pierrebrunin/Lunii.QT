@@ -446,17 +446,22 @@ impl App {
             }
             Event::DeviceOpened(scan, opened) => self.device_opened(scan, opened),
             Event::ShowLog => self.show_log(),
-            Event::Total(current, total) | Event::Episode(current, total) => {
-                let text = if matches!(event, Event::Episode(..)) {
+            Event::Episode(current, total, guid) => {
+                self.podcast_importing(Some(guid));
+                ui.set_total_visible(true);
+                ui.set_total_text(
                     trf(
                         "Episode {}/{}",
                         &[&(current + 1).to_string(), &total.to_string()],
                     )
-                } else {
-                    format!("Total {}/{total}", current + 1)
-                };
+                    .into(),
+                );
+                ui.set_total_progress(ratio(current + 1, total));
+            }
+            Event::EpisodeImported(guid) => self.podcast_episode_imported(&guid),
+            Event::Total(current, total) => {
                 ui.set_total_visible(true);
-                ui.set_total_text(text.into());
+                ui.set_total_text(format!("Total {}/{total}", current + 1).into());
                 ui.set_total_progress(ratio(current + 1, total));
             }
             Event::ImportPlan(total) => self.start_transfer(total),
@@ -566,6 +571,7 @@ impl App {
                 ui.set_file_visible(false);
                 ui.set_abort_visible(false);
                 self.selection_changed();
+                self.podcast_importing(None);
                 self.podcasts_refresh_device();
                 // the task may have written or removed stories
                 self.refresh_space();

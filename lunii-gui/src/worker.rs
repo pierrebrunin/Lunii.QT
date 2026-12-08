@@ -177,8 +177,11 @@ pub enum Event {
     Status(String),
     ShowLog,
     Total(usize, usize),
-    /// Episode of a podcast being imported (index, number of episodes)
-    Episode(usize, usize),
+    /// Episode of a podcast being imported (index, number of episodes, its
+    /// guid)
+    Episode(usize, usize, String),
+    /// Episode of a podcast imported (its guid)
+    EpisodeImported(String),
     /// Bytes an import is expected to write to the device (again: the total
     /// known so far, updated)
     ImportPlan(u64),
@@ -234,6 +237,7 @@ impl Event {
             Event::ShowLog => "ShowLog",
             Event::Total(..) => "Total",
             Event::Episode(..) => "Episode",
+            Event::EpisodeImported(..) => "EpisodeImported",
             Event::ImportPlan(..) => "ImportPlan",
             Event::Feed(..) => "Feed",
             Event::PodcastSearch(..) => "PodcastSearch",
@@ -634,7 +638,7 @@ impl Runner<'_> {
             &self.ctx,
             episodes,
             |i, ep| {
-                self.emit(Event::Episode(i, total));
+                self.emit(Event::Episode(i, total, ep.guid.clone()));
                 self.ctx
                     .info(format!("⬇ {} ({}/{})", ep.title, i + 1, total));
                 let track = podcast::download_episode(
@@ -686,6 +690,7 @@ impl Runner<'_> {
                         self.ctx.warn(format!("{e:#}"));
                     }
                 }
+                self.emit(Event::EpisodeImported(ep.guid.clone()));
                 Ok(())
             },
             |ep| {
