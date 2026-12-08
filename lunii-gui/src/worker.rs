@@ -671,17 +671,22 @@ impl Runner<'_> {
                 };
                 let _ = std::fs::remove_file(&zip);
                 let _ = std::fs::remove_file(&track.path);
-                self.refresh();
-                result?;
-                if !as_stories {
-                    self.on_device(|d| {
+                if let Err(e) = result {
+                    self.refresh();
+                    return Err(e);
+                }
+                let recorded = if as_stories {
+                    Ok(())
+                } else {
+                    let recorded = self.on_device(|d| {
                         podcast::record_imported(
                             d.mount_point(),
                             podcast,
                             std::slice::from_ref(&ep.guid),
                             !in_album,
                         )
-                    })?;
+                    });
+                    // the album is on the device from now on
                     in_album = true;
                     // and on the device: seen from any computer
                     if let Some(Err(e)) = self.with_device(|d| {
@@ -689,7 +694,12 @@ impl Runner<'_> {
                     }) {
                         self.ctx.warn(format!("{e:#}"));
                     }
-                }
+                    recorded
+                };
+                // the device read again once the episode is recorded in its
+                // album: the Podcasts view, rebuilt from it, sees it imported
+                self.refresh();
+                recorded?;
                 self.emit(Event::EpisodeImported(ep.guid.clone()));
                 Ok(())
             },
